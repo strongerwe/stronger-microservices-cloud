@@ -1,4 +1,4 @@
-package io.stronger;
+package io.stronger.common;
 
 
 /**

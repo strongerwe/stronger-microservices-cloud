@@ -1,7 +1,7 @@
-package io.stronger;
+package io.stronger.common;
 
-import io.stronger.exception.BizException;
-import io.stronger.exception.BizRuntimeException;
+import io.stronger.common.exception.BizException;
+import io.stronger.common.exception.BizRuntimeException;
 
 /**
  * 定义应用接口的响应结构并关联请求追踪标识。

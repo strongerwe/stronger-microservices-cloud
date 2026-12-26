@@ -1,4 +1,4 @@
-package io.stronger;
+package io.stronger.common;
 
 /**
  * 错误异常码配置接口（实际参考CommonApiError的枚举实现方式）
