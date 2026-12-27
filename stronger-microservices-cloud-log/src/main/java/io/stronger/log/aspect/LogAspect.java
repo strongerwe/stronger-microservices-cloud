@@ -22,13 +22,14 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 /**
- * @author wuq
+ * 操作日志记录处理
+ *
+ * <p>类型：class；源文件：LogAspect.java</p>
+ * <p>创建时间：2026-12-18 10:43:06</p>
+ *
+ * @author stronger
  * @version 1.0.0
- * @class LogAspect.java
- * @department Software Product Division
- * @company 91360 med tech
- * @date 2026/12/26 22:43
- * @desc 操作日志记录处理
+ * @since 2026-12-18
  */
 @Aspect
 public class LogAspect {

@@ -11,6 +11,13 @@ import org.springframework.core.env.Environment;
 
 /**
  * 引入日志组件后自动注册切面，无需业务应用扫描组件所在的包。
+ *
+ * <p>类型：class；源文件：LogAutoConfiguration.java</p>
+ * <p>创建时间：2026-12-18 10:43:06</p>
+ *
+ * @author stronger
+ * @version 1.0.0
+ * @since 2026-12-18
  */
 @AutoConfiguration
 @ConditionalOnClass(HttpServletRequest.class)

@@ -26,7 +26,16 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.StringJoiner;
 
-/** 每次调用独立创建，入参和响应共用一套字段排除规则。 */
+/**
+ * 每次调用独立创建，入参和响应共用一套字段排除规则。
+ *
+ * <p>类型：class；源文件：LogDataSerializer.java</p>
+ * <p>创建时间：2026-12-18 10:43:06</p>
+ *
+ * @author stronger
+ * @version 1.0.0
+ * @since 2026-12-18
+ */
 final class LogDataSerializer {
     private static final Logger log = LoggerFactory.getLogger(LogDataSerializer.class);
     private static final String[] EXCLUDE_PROPERTIES = {"password", "oldPassword", "newPassword", "confirmPassword"};

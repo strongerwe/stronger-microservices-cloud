@@ -11,6 +11,13 @@ import java.util.Map;
 
 /**
  * 在 Spring Boot 初始化日志系统前提供默认文件名，保留应用已有的日志配置。
+ *
+ * <p>类型：class；源文件：LogAutoConfiguration.java</p>
+ * <p>创建时间：2026-12-18 10:43:06</p>
+ *
+ * @author stronger
+ * @version 1.0.0
+ * @since 2026-12-18
  */
 public class LogFileEnvironmentPostProcessor implements EnvironmentPostProcessor {
 
