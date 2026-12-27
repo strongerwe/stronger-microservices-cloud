@@ -10,12 +10,12 @@
 
     <modules>
         <module>stronger-microservices-cloud-dependencies</module>
-        <module>stronger-microservices-cloud-common</module>
-        <module>stronger-microservices-cloud-log</module>
-        <module>stronger-microservices-cloud-domain</module>
+        <module>stronger-microservices-cloud-core</module>
+        <module>stronger-microservices-cloud-starters</module>
     </modules>
 
     <properties>
+        <stronger.platform.version>0.0.1-SNAPSHOT</stronger.platform.version>
         <!-- Keep the plain JAR away from the executable JAR held open by running services. -->
         <stronger.jar.outputDirectory>${project.build.directory}/plain</stronger.jar.outputDirectory>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -29,7 +29,7 @@
             <dependency>
                 <groupId>io.stronger</groupId>
                 <artifactId>stronger-microservices-cloud-dependencies</artifactId>
-                <version>${project.version}</version>
+                <version>${stronger.platform.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>

@@ -14,6 +14,7 @@
         <spring-cloud-alibaba.version>2025.0.0.0-preview</spring-cloud-alibaba.version>
         <nimbus-jose-jwt.version>9.47</nimbus-jose-jwt.version>
         <mysql-connector.version>8.0.33</mysql-connector.version>
+        <redisson.version>3.51.0</redisson.version>
     </properties>
 
     <dependencyManagement>
@@ -82,7 +83,12 @@
                 <artifactId>fastjson2</artifactId>
                 <version>2.0.58</version>
             </dependency>
-            <!-- 引入框架common -->
+            <dependency>
+                <groupId>org.redisson</groupId>
+                <artifactId>redisson</artifactId>
+                <version>${redisson.version}</version>
+            </dependency>
+            <!-- 框架模块 -->
             <dependency>
                 <groupId>io.stronger</groupId>
                 <artifactId>stronger-microservices-cloud-common</artifactId>
@@ -91,6 +97,26 @@
             <dependency>
                 <groupId>io.stronger</groupId>
                 <artifactId>stronger-microservices-cloud-domain</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.stronger</groupId>
+                <artifactId>stronger-microservices-cloud-log</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.stronger</groupId>
+                <artifactId>stronger-microservices-cloud-resis-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.stronger</groupId>
+                <artifactId>stronger-microservices-cloud-redis-autoconfigure</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.stronger</groupId>
+                <artifactId>stronger-microservices-cloud-redis-spring-boot-starter</artifactId>
                 <version>${project.version}</version>
             </dependency>
         </dependencies>

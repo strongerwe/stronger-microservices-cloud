@@ -1,0 +1,2 @@
+io.stronger.redis.autoconfigure.StrongerRedisAutoConfiguration
+io.stronger.redis.autoconfigure.RedissonLockAutoConfiguration

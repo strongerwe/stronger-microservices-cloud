@@ -32,6 +32,10 @@ public enum CommonApiError implements ApiError {
      * 内部异常
      */
     INTERNAL_EXCEPTION("500", "服务内部异常"),
+    /**
+     * 转锁
+     */
+    TRANS_LOCK_DOWN("500", "当前提交正在处理中, 请勿频繁操作!"),
     ;
 
     CommonApiError(String code, String message) {
