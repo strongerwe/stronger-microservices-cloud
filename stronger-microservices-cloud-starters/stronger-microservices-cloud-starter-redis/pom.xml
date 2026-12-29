@@ -12,9 +12,9 @@
     <artifactId>stronger-microservices-cloud-starter-redis</artifactId>
     <packaging>pom</packaging>
     <modules>
-        <module>stronger-microservices-cloud-resis-core</module>
-        <module>stronger-microservices-cloud-resis-autoconfigure</module>
-        <module>stronger-microservices-cloud-resis-spring-boot-starter</module>
+        <module>stronger-microservices-cloud-redis-core</module>
+        <module>stronger-microservices-cloud-redis-autoconfigure</module>
+        <module>stronger-microservices-cloud-redis-spring-boot-starter</module>
     </modules>
     <properties>
         <maven.compiler.source>25</maven.compiler.source>

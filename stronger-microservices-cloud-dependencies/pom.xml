@@ -106,7 +106,7 @@
             </dependency>
             <dependency>
                 <groupId>io.stronger</groupId>
-                <artifactId>stronger-microservices-cloud-resis-core</artifactId>
+                <artifactId>stronger-microservices-cloud-redis-core</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

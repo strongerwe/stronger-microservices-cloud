@@ -9,7 +9,7 @@
 </dependency>
 ```
 
-Starter 组装核心模块与自动配置。核心模块 `stronger-microservices-cloud-resis-core` 直接依赖 `org.redisson:redisson`，提供 `StrongerRedisService` 和带有 `@Aspect` 的 `RedissonLockAspect`。自动配置按条件注册这两个类，外部项目无需扫描框架包。仅继承 Parent 或导入 BOM 不会引入 Redis 客户端。
+Starter 组装核心模块与自动配置。核心模块 `stronger-microservices-cloud-redis-core` 直接依赖 `org.redisson:redisson`，提供 `StrongerRedisService` 和带有 `@Aspect` 的 `RedissonLockAspect`。自动配置按条件注册这两个类，外部项目无需扫描框架包。仅继承 Parent 或导入 BOM 不会引入 Redis 客户端。
 
 ## 配置
 
@@ -47,7 +47,45 @@ redis.setHash("order:42", "status", "paid");
 String status = redis.getHash("order:42", "status");
 ```
 
-需要互斥的 Spring Bean 方法添加 `@RedissonLock(keyTemplate = "lock:order:{}", suffix = "#p0")`。通过 Spring 代理调用时，第一个参数为 `42` 会使用示例配置下的 `orders:lock:order:42`。同类内部直接调用不会经过代理。关闭切面后注解不再提供互斥保护。
+### 读取业务对象
+
+框架包外的 DTO 建议显式指定目标类型。旧的无类型 Hash 方法保留模板解码结果，直接赋给业务对象可能发生类型转换异常。下面的 `Order` 是业务类型，`TypeReference` 来自 `com.alibaba.fastjson2`。
+
+```java
+redis.setCacheObject("detail:42", order, 5L, TimeUnit.MINUTES);
+Order detail = redis.getCacheObject("detail:42", Order.class);
+redis.setHash("orders", "42", order);
+Order item = redis.getHash("orders", "42", Order.class);
+List<Order> items = redis.getHashValues("orders", List.of("42", "43", "42"), Order.class);
+Map<String, Order> all = redis.getHashAll("orders", Order.class);
+redis.setHash("pages", "1", List.of(order));
+List<Order> page = redis.getHash("pages", "1", new TypeReference<List<Order>>() {});
+```
+
+这四种读取方法都接受 `Class<T>` 或 `TypeReference<T>`。Hash 的 T 描述单个字段。批量读取保留顺序、重复字段和缺失位置，缺失值返回 null。全量读取缺失的 Hash 得到空映射。转换失败会抛出异常。默认 JSON 编码不能直接读取历史裸文本字段，已有字符串 Hash 可通过 `strongerStringRedisTemplate` 的 Hash 操作读取，或使用业务序列化器。类型化读取不迁移或覆盖旧数据。
+
+### 删除与有效期
+
+```java
+Boolean present = redis.hasHashKey("orders", "42");
+Long removed = redis.deleteHash("orders", "42", "43");
+Boolean deleted = redis.delete("detail:42");
+```
+
+`deleteHash` 只删除指定字段，空数组返回 0。剩余字段保留整键的过期时间。传入逻辑键，不重复拼接前缀。同步删除返回实际结果，管道或事务中可能先返回 null。
+
+带时长的写入与 `expire` 要求时长至少为 1 毫秒，单位不能为空。无效时长或溢出会在发送命令前抛出 `IllegalArgumentException`。无过期需求时用不带时长的写入重载。
+
+### 锁键与事务边界
+
+给需要互斥的 Spring Bean 方法添加 `@RedissonLock(keyTemplate = "lock:order:{}", suffix = "#p0")`。通过 Spring 代理调用时，第一个参数为 `42` 会使用示例配置下的 `orders:lock:order:42`。同类内部直接调用不会经过代理。关闭切面后注解不再提供互斥保护。
+
+- 固定键可用 `@RedissonLock(keyTemplate = "job:sync")`。动态模板只保留一个占位符，例如 `{}` 或 `{id}`。无后缀时 `{sync}` 等非空 Redis 哈希标签原样保留。
+- `#p0`、`#a0`、`#arg0` 都表示首个参数。命名表达式 `#orderId` 需要业务应用编译时保留 `-parameters`，仅导入 BOM 不会设置编译选项。缺失变量、语法错误、空后缀值和模板不匹配会在获取锁前报错。
+- 同一同步代理方法以默认顺序新开 Spring 事务时，先获取锁，再开始事务，提交或回滚完成后释放。若只加入调用方已有的事务，锁仍随本方法退出释放。需要保护整个外层事务时，把锁放到最外层代理入口，或让加锁方法调用另一个 Bean 的事务方法。
+- 自定义事务顺序、异步返回和响应式调用需另行验证。固定租约要覆盖整个业务与提交过程。租约到期后业务可能仍在执行。仅释放锁失败时调用方会收到异常，此时业务可能已提交，避免盲目重试。
+
+### 自定义 Bean
 
 | 应用提供的 Bean | 框架行为 |
 | --- | --- |
@@ -67,6 +105,8 @@ RedisSerializer<Object> strongerRedisValueSerializer(
 ```
 
 ## 故障、升级和验证
+
+- **升级检查**。将依赖 `expire(key, 0)` 的调用改为 `delete(key)`，核对动态锁参数和占位符。先确保所有实例生成相同的物理键，再滚动更新。回退时一并恢复业务代码、BOM 和组件版本，尤其注意旧版锁在事务提交前释放的风险。
 
 - Redis 不可用时，启动无需预先建连，调用缓存会向上抛出连接异常。启用切面时，获取锁失败会抛出异常，受保护方法不会执行。
 - 旧数据沿用原键前缀和编码。更换前缀或序列化器前先验证旧值可读。所有竞争同一资源的实例必须使用一致的锁键，避免滚动发布时使用不同前缀。回退时恢复原框架版本、键前缀及序列化器。
