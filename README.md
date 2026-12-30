@@ -19,7 +19,7 @@ Servlet 应用继承 Stronger Parent 或导入框架 BOM 后，在 `dependencies
 
 在经过 Spring 代理调用的公开方法上添加 `@AopLog(title = "提交订单", excludeParamNames = {"mobile", "token"})`。默认在 `logs/<应用名>.log` 中按同一个调用标识查找请求、响应和耗时。设置 `stronger.log.enabled=false` 可以关闭默认采集。
 
-从原日志模块升级时需要替换依赖，覆写过 `saveOperLog` 的子类还需改用 `OperationLogEvent` 并重新编译。详见 [Log Starter 接入、过滤与迁移说明](stronger-microservices-cloud-starters/stronger-microservices-cloud-starter-log/README.md)。
+Map 和嵌套 DTO 的字段排除示例、日志文件配置及自定义切面用法，见 [Log Starter 接入指南](stronger-microservices-cloud-starters/stronger-microservices-cloud-starter-log/README.md)。
 
 ## Redis Starter 接入指南
 

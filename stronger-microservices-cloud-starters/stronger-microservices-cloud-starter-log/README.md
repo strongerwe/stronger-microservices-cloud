@@ -95,7 +95,7 @@ OrderController.submit|提交订单[示例标识]响应结果[2ms]:{"orderId":"4
 
 请求和响应日志共用这份排除名单，实际业务响应保持不变。当前不支持按路径匹配，填写 `"receiver.mobile"` 无法排除嵌套的手机号。若 `sender` 和 `receiver` 都有 `mobile`，填写 `"mobile"` 会同时排除两处。
 
-## 3. 配置与替换
+## 3. 配置与扩展
 
 ```yaml
 spring:
@@ -115,7 +115,22 @@ stronger:
 | Servlet API | 缺失时不启用默认切面和文件配置。有 Servlet API 的非 Web 应用仍符合类路径条件 |
 | `spring.aop.auto=false` | 没有其他代理配置时不触发采集。文件名初始化独立于切面代理 |
 
-应用可声明带有 `@Aspect` 的 `LogAspect` 子类 Bean。框架按类型退让，替换切面不影响文件名初始化。自定义切面如需相同长度限制，可通过构造方法显式调用 `super(maxLength)`。
+### 自定义操作日志回调（可选）
+
+只需查看日志文件时，使用默认切面即可。默认实现不持久化操作日志，也不调用远程服务。
+
+需要处理每次调用产生的 [OperationLogEvent](stronger-microservices-cloud-log-core/src/main/java/io/stronger/log/event/OperationLogEvent.java) 时，将标有 `@Aspect` 的 `LogAspect` 子类注册为 Spring Bean，并在子类中覆写以下方法。
+
+```java
+@Override
+protected void saveOperLog(final OperationLogEvent event) {
+    // 在此接收已过滤的只读事件。
+}
+```
+
+回调在业务方法返回或抛出异常后同步执行。可以通过 `event.traceId()` 关联日志，通过 `event.requestData()` 和 `event.responseData()` 读取过滤、截断后的正文。回调抛出的常规异常不会改变业务返回值或替换业务异常。
+
+应用注册自定义切面后，框架不再创建默认切面，日志文件配置仍然生效。启用自动配置时，可在子类构造方法中注入 `final LogProperties properties` 并调用 `super(properties.maxLength())`，沿用 `stronger.log.max-length` 的设置。
 
 ## 4. 数据边界
 
@@ -125,19 +140,11 @@ stronger:
 - 文件内容和事件都先过滤再截断。事件中的请求和响应各最多 2000 个字符，URL 最多 255 个字符。输出限制不会减少业务响应或保证序列化时的内存上限。
 - 字段过滤无法识别任意文本里夹带的敏感信息。原始文本或包含敏感自由文本的接口应关闭相应一侧的正文采集。应用自行输出的日志和网关访问日志需另行处理。
 
-## 5. 从旧模块迁移
+## 5. 验证接入
 
-1. 删除 `stronger-microservices-cloud-log`，替换成新 Starter。旧坐标已移出 BOM，避免新旧 JAR 同时出现。原 `@AopLog` 包名和用法保留。
-2. 业务自行使用数据库实体或 MyBatis-Plus 时，显式声明所需依赖。
-3. 覆写过保存方法的子类将 `SysOperLog` 参数改成 [OperationLogEvent](stronger-microservices-cloud-log-core/src/main/java/io/stronger/log/event/OperationLogEvent.java)，保留 `@Override` 后重新编译。默认保存方法仍为 TODO，当前不会持久化。
+使用第 3 节的配置启动应用，在 `logs/orders.log` 中检查以下结果。
 
-```java
-@Override
-protected void saveOperLog(final OperationLogEvent event) {
-    // 在此接收已过滤的只读事件。
-}
-```
+1. 发送第 2.2 节的请求，确认同一调用标识下各有一条入参和响应日志，且两条日志都不含 `demo-token` 或 `demo-mobile`。
+2. 通过 Spring 代理调用一个标有 `@AopLog` 且会抛出异常的测试方法，确认切面输出的异常日志包含调用标识、耗时和异常类型，且不含异常消息和堆栈。
 
-事件通过 `traceId()`、`requestData()`、`responseData()`、`durationMillis()`、`status()`、`exceptionType()` 和 `businessCode()` 等访问器提供调用信息。回调同步执行，常规回调异常不会替换业务返回或异常。原有依赖异常原文的检索和告警规则也应调整。
-
-在仓库根目录运行 `mvn -pl :stronger-microservices-cloud-log-spring-boot-starter -am test`。在消费应用检查 `mvn dependency:tree -Dscope=runtime`，核对切面只有一份，验证一次成功调用和一次失败调用。若需回退，先关闭默认采集，再恢复原 BOM、原坐标及子类签名并重新构建。旧版存在请求头和异常消息泄露风险，修复前应保持关闭。
+在框架仓库根目录运行 `mvn -pl :stronger-microservices-cloud-log-spring-boot-starter -am test`，可验证切面、字段过滤和日志文件输出。
