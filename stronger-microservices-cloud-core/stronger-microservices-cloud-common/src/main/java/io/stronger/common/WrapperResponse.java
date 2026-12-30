@@ -21,8 +21,8 @@ public record WrapperResponse<T>(String code, String message, T data) {
      * @param data 数据
      * @return {@link WrapperResponse }<{@link T }>
      */
-    public static <T> WrapperResponse<T> success(T data) {
-        return new WrapperResponse<>("OK", "成功", data);
+    public static <T> WrapperResponse<T> success(final T data) {
+        return new WrapperResponse<>(CommonApiError.SUCCESS.getCode(), CommonApiError.SUCCESS.getMessage(), data);
     }
 
     /**

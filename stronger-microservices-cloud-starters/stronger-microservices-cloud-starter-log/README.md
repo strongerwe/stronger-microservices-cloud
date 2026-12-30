@@ -2,6 +2,8 @@
 
 应用引入 Starter 后，给 Spring Bean 的公开同步方法加上 `@AopLog`，即可在应用日志中查看一次调用的入参、响应、耗时或异常类型。组件不依赖数据库、Redis 和远程操作日志服务。
 
+[运行 Log 示例](../../docking-example/README.md#log) · [查看 Map 与嵌套 DTO 示例代码](../../docking-example/log-starter-example/src/main/java/example/log/OrderController.java)
+
 ## 1. 接入应用
 
 当前工程使用 JDK 25、Spring Boot 3.5.11 和框架版本 `0.0.1-SNAPSHOT`。从源码接入时，在仓库根目录执行 `mvn clean install`。业务工程可以继承 `io.stronger:stronger-microservices-cloud`，也可以保留原 Parent，在 `dependencyManagement` 中导入以下 BOM。

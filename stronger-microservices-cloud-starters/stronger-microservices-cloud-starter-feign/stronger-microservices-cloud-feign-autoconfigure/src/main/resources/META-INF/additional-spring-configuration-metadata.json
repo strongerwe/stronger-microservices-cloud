@@ -1,0 +1,20 @@
+{
+  "properties": [
+    {
+      "name": "stronger.feign.enabled",
+      "description": "是否启用显式选择的 Feign 客户端增强。"
+    },
+    {
+      "name": "stronger.feign.trace-enabled",
+      "description": "是否传播当前同步作用域中的跟踪号。"
+    },
+    {
+      "name": "stronger.feign.trace-id-header",
+      "description": "与接收方约定的出站跟踪头名。"
+    },
+    {
+      "name": "stronger.feign.summary-enabled",
+      "description": "是否为每次远程调用记录一条脱敏摘要。"
+    }
+  ]
+}

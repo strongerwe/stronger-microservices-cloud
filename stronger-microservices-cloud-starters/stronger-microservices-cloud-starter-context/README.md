@@ -2,6 +2,8 @@
 
 一次下单请求经过 Controller 和 Service，两个方法都能通过 `StrongerContextHolder.getTraceId()` 读到同一跟踪号。默认响应头为 `X-Trace-Id`。若两个方法还使用了 [Log Starter](../stronger-microservices-cloud-starter-log/README.md)，可用这个值检索两组日志。
 
+[运行 Context 示例](../../docking-example/README.md#context) · [查看请求与嵌套作用域代码](../../docking-example/context-starter-example/src/main/java/example/context/TraceController.java)
+
 ## 1. 接入应用
 
 使用 JDK 25、Spring Boot 3.5.11 和框架版本 `0.0.1-SNAPSHOT`。应用自行提供 Servlet Web 环境，例如引入 `spring-boot-starter-web`。Context 无需数据库、Redis 或 Log Starter。

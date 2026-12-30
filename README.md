@@ -1,8 +1,10 @@
 # stronger-microservices-cloud
 
-Stronger 是基于 JDK 25 和 Spring Boot 3.5.11 的 Java 微服务基础框架。核心模块提供统一响应、业务异常和基础实体。应用可按需引入 Starter，关联同一请求的多次调用、记录方法日志、读写 Redis 缓存或使用分布式锁。
+Stronger 是基于 JDK 25 和 Spring Boot 3.5.11 的 Java 微服务基础框架。核心模块提供统一响应、业务异常和基础实体。应用可按需引入 Starter，关联跨服务请求、处理 Feign 调用失败、记录方法日志、读写 Redis 缓存或使用分布式锁。
 
 从源码接入时，在仓库根目录执行 `mvn clean install`。业务项目继承 [Stronger Parent](pom.xml) 或导入[框架 BOM](stronger-microservices-cloud-dependencies/pom.xml) 后，在 `dependencies` 中添加所需的 Starter。
+
+可运行的 [Starter 对接示例](docking-example/README.md) 集中在 `docking-example/`，每个示例都提供启动命令和可直接发送的 HTTP 请求。
 
 ## Context Starter 接入指南
 
@@ -18,6 +20,21 @@ Context Starter 为一次同步 Servlet 请求提供跟踪号。应用提供 Ser
 在请求处理方法中调用 `StrongerContextHolder.getTraceId()`，默认可在响应头 `X-Trace-Id` 中找到同一个值。配合支持 MDC 的日志后端和 Log Starter，可用该值查找多个方法的日志。
 
 可信上游接入、响应头开关和自定义生成器用法，见 [Context Starter 接入指南](stronger-microservices-cloud-starters/stronger-microservices-cloud-starter-context/README.md)。
+
+## Feign Starter 接入指南
+
+Feign Starter 为指定的同步 Spring Cloud OpenFeign 客户端传播跟踪号、区分调用失败并记录摘要。应用自行注册客户端，选择固定且可信的下游。
+
+```xml
+<dependency>
+    <groupId>io.stronger</groupId>
+    <artifactId>stronger-microservices-cloud-feign-spring-boot-starter</artifactId>
+</dependency>
+```
+
+在目标接口的 `@FeignClient` 上设置 `configuration = StrongerFeignClientConfiguration.class`。调用成功后按客户端的 `contextId` 查找含有 `status=200 outcome=OK` 的摘要。
+
+订单与库存双服务示例、跟踪号信任策略和异常处理，见 [Feign Starter 接入指南](stronger-microservices-cloud-starters/stronger-microservices-cloud-starter-feign/README.md)。
 
 ## Log Starter 接入指南
 

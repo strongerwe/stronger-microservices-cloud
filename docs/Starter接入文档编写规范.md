@@ -38,8 +38,17 @@
 
 完整的 BOM、YAML、Java 示例和 API 表格集中在组件指南中。可参考 [Log Starter 的字段过滤示例](../stronger-microservices-cloud-starters/stronger-microservices-cloud-starter-log/README.md) 和 [Redis Starter 的缓存与加锁示例](../stronger-microservices-cloud-starters/stronger-microservices-cloud-starter-redis/README.md)。
 
+## 可运行示例与命名
+
+在 [docking-example](../docking-example/README.md) 下维护消费方示例，并在其 [聚合 POM](../docking-example/pom.xml) 注册模块。框架首页链接示例总览，组件指南链接对应的运行步骤与源码。
+
+- 目录名与模块 `artifactId` 均用小写短名 `<能力名>-starter-example`，例如 `redis-starter-example`。单应用的 `spring.application.name` 同名。示例依赖仍使用框架实际发布的完整坐标。
+- 多应用示例由同名聚合模块组织，内部按业务角色命名，例如 `feign-starter-example/orders` 和 `feign-starter-example/inventory`。各应用使用独立端口，业务包位于 `io.stronger` 之外。
+- 每个示例提供 `requests.http`，在示例总览说明启动命令、外部依赖、模拟输入、预期响应、日志位置或数据清理方式。使用本机回环地址和独立测试数据。
+
 ## 提交前核对
 
 - 从根 README 的链接能直接打开对应指南，链接目标已纳入版本管理。
 - 依赖坐标与模块 POM、BOM 一致，配置默认值和示例方法与实现一致。
+- 独立构建示例工程，按文档启动相关应用并执行示例请求，核对响应和副作用。
 - 按指南验证最小示例，确认输出与描述一致。未验证的条件在交付时说明。

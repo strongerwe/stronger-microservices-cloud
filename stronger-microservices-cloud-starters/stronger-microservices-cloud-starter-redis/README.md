@@ -2,6 +2,8 @@
 
 Redis Starter 提供字符串、JSON 和 Hash 缓存读写，以及基于 Redisson 的方法级分布式锁。以下示例按订单号加锁，并将订单状态缓存 5 分钟。
 
+[运行 Redis 示例](../../docking-example/README.md#redis) · [查看缓存与加锁代码](../../docking-example/redis-starter-example/src/main/java/example/redis/OrderCache.java)
+
 ## 1. 接入应用
 
 当前工程使用 JDK 25、Spring Boot 3.5.11 和框架版本 `0.0.1-SNAPSHOT`。从源码接入时，在仓库根目录执行 `mvn clean install`。业务项目可以继承 `io.stronger:stronger-microservices-cloud`，也可以保留自己的 Parent，导入以下 BOM。
