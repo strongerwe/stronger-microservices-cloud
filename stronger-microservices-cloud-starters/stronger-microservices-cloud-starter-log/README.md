@@ -115,6 +115,59 @@ stronger:
 | Servlet API | 缺失时不启用默认切面和文件配置。有 Servlet API 的非 Web 应用仍符合类路径条件 |
 | `spring.aop.auto=false` | 没有其他代理配置时不触发采集。文件名初始化独立于切面代理 |
 
+### 用 Logback 在普通日志中显示 traceId（可选）
+
+使用 Logback 时，可以让普通的 `log.info(...)` 也带上当前线程的 MDC `traceId`。该值可由应用自行设置，或由 Context Starter 在同步请求期间提供。无需添加 `@AopLog`。以下两种方式任选一种。
+
+**已有日志配置**　只在需要展示编号的文本 `pattern` 中加入 `[traceId=%X{traceId:--}]`。例如，只改文件输出端的格式，保留控制台、日志级别、文件位置、滚动和脱敏规则。已有相同字段时直接复用，无需再添加字段或输出端。
+
+```xml
+<pattern>%d{HH:mm:ss.SSS} %-5level [traceId=%X{traceId:--}] %logger - %msg%n</pattern>
+```
+
+**新建日志配置**　将 [logback.xml](docs/logback.xml) 复制到应用的 `src/main/resources/logging/logback.xml`，在 `application.yml` 中显式指定它。示例不随 Starter 打包，仅复制到这个子目录也不会自动启用。
+
+```yaml
+logging:
+  config: classpath:logging/logback.xml
+```
+
+完整示例以 INFO 为根级别，控制台和文件使用相同的 UTF-8 格式。指定 `logging.config` 后，Starter 不再提供默认文件名。示例读取 Spring Boot 提供的 `LOG_FILE`。未另设同名系统变量时，相对路径从应用工作目录算起。
+
+| 选用完整示例后的文件设置 | 活动文件 |
+| --- | --- |
+| 未设置文件名和目录 | `logs/application.log` |
+| `logging.file.name=custom/orders.log` | `custom/orders.log` |
+| 仅设置 `logging.file.path=orders` | `orders/spring.log` |
+
+文件按天滚动，单日内达到 10 MB 阈值后分卷，归档名形如 `application.log.2026-12-30.0.gz`。请为每个实例分配独立、可写的文件。示例不自动清理归档，部署前请设置保留策略和磁盘容量告警。
+
+**验证输出**　在当前线程没有 `traceId` 的测试方法中运行以下代码。已有请求上下文时直接记录业务日志即可，避免覆盖原编号。
+
+```java
+final var log = org.slf4j.LoggerFactory.getLogger("OrderService");
+log.info("BEFORE");
+try (final var ignored = org.slf4j.MDC.putCloseable("traceId", "order-42")) {
+    log.info("校验库存");
+}
+log.info("AFTER");
+```
+
+使用完整示例时，控制台和活动文件应各出现以下三条记录，这里省略时间和线程名。
+
+```text
+INFO  [traceId=-] OrderService - BEFORE
+INFO  [traceId=order-42] OrderService - 校验库存
+INFO  [traceId=-] OrderService - AFTER
+```
+
+- `%X{traceId:--}` 只读取 MDC。缺少键时显示 `-`，显式空字符串仍为空。布局不会生成、写回或跨线程传递编号，也不会清洗输入。只将可信、可公开的单行标识放入 MDC。
+- `@AopLog` 的正文保留调用编号。已有 MDC 时，同一行的前缀和正文可能各出现一次相同编号。缺少 MDC 时，前缀显示 `-`，正文和操作事件仍共用本次调用的编号。关闭 `stronger.log.enabled` 不会停用应用选用的 XML。
+
+**启动失败时**　先对照启动诊断检查 `logging.config`，不要依赖自动回退。使用 `classpath:` 时，仅把 XML 放在工作目录下无效。以 Spring Boot 可执行包 `orders.jar` 为例，运行 `jar tf orders.jar`，检查清单中是否有 `BOOT-INF/classes/logging/logback.xml`。
+
+**退出示例**　移除新增片段，或恢复原日志配置及引用并移除新增的 XML 副本。重启后核对格式和文件位置，保留历史日志及归档。
+
 ### 自定义操作日志回调（可选）
 
 只需查看日志文件时，使用默认切面即可。默认实现不持久化操作日志，也不调用远程服务。
@@ -142,7 +195,7 @@ protected void saveOperLog(final OperationLogEvent event) {
 
 ## 5. 验证接入
 
-使用第 3 节的配置启动应用，在 `logs/orders.log` 中检查以下结果。
+使用第 3 节开头的配置启动应用，默认在 `logs/orders.log` 中检查以下结果。若选用了 Logback 示例，按第 3 节的路径表查找活动文件。
 
 1. 发送第 2.2 节的请求，确认同一调用标识下各有一条入参和响应日志，且两条日志都不含 `demo-token` 或 `demo-mobile`。
 2. 通过 Spring 代理调用一个标有 `@AopLog` 且会抛出异常的测试方法，确认切面输出的异常日志包含调用标识、耗时和异常类型，且不含异常消息和堆栈。
