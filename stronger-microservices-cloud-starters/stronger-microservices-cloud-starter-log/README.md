@@ -33,7 +33,11 @@
 
 ## 2. 记录一次调用
 
-在已有的 `@RestController` 中增加方法。示例使用 `io.stronger.log.annotation.AopLog` 和 Spring MVC 的 `@PostMapping`、`@RequestBody`。
+在已有的 `@RestController` 中增加方法。以下两种写法都处理 `POST /orders`，任选一种即可。示例使用 `io.stronger.log.annotation.AopLog` 和 Spring MVC 的 `@PostMapping`、`@RequestBody`。
+
+调用必须经过 Spring 代理。同类内部直接调用不会触发切面。已有 MDC `traceId` 时复用该值，缺少时只为本次调用生成标识，不写回 MDC。正常返回错误码仍属于正常返回，抛出的原异常继续交给调用方处理。
+
+### 2.1 Map 入参
 
 ```java
 @AopLog(title = "提交订单", excludeParamNames = {"mobile", "token"})
@@ -50,7 +54,46 @@ OrderController.submit|提交订单[示例标识]请求入参:{"orderId":"42"}
 OrderController.submit|提交订单[示例标识]响应结果[2ms]:{"orderId":"42","state":"accepted"}
 ```
 
-调用必须经过 Spring 代理。同类内部直接调用不会触发切面。已有 MDC `traceId` 时复用该值，缺少时只为本次调用生成标识，不写回 MDC。正常返回错误码仍属于正常返回，抛出的原异常继续交给调用方处理。
+### 2.2 自定义 Request 和嵌套 DTO
+
+`excludeParamNames` 直接填写 Fastjson2 序列化时的字段名，区分大小写。例如，要排除请求中的 `token` 和收件人 DTO 中的 `mobile`，填写 `{"token", "mobile"}`。普通 JavaBean 和下面的 `record` 写法相同，DTO 上无需额外注解。
+
+```java
+public record SubmitOrderRequest(String orderId, String token, ReceiverDTO receiver) {}
+public record ReceiverDTO(String city, String mobile) {}
+public record SubmitOrderResponse(String orderId, String state) {}
+
+@AopLog(title = "提交订单", excludeParamNames = {"token", "mobile"})
+@PostMapping("/orders")
+public SubmitOrderResponse submit(@RequestBody final SubmitOrderRequest request) {
+    return new SubmitOrderResponse(request.orderId(), "accepted");
+}
+```
+
+向 `POST /orders` 发送以下 JSON。
+
+```json
+{
+  "orderId": "42",
+  "token": "demo-token",
+  "receiver": {"city": "杭州", "mobile": "demo-mobile"}
+}
+```
+
+日志保留 `orderId` 和 `receiver.city`，业务方法仍能读取原始的 `token` 和 `receiver.mobile`。
+
+```text
+OrderController.submit|提交订单[示例标识]请求入参:{"orderId":"42","receiver":{"city":"杭州"}}
+OrderController.submit|提交订单[示例标识]响应结果[2ms]:{"orderId":"42","state":"accepted"}
+```
+
+| 想从日志中排除的内容 | 注解中的写法 |
+| --- | --- |
+| 仅额外排除令牌（仍会记录手机号） | `excludeParamNames = "token"` |
+| 令牌和所有层级的手机号，包括集合元素中的同名字段 | `excludeParamNames = {"token", "mobile"}` |
+| 令牌和整个收件人对象（包括城市） | `excludeParamNames = {"token", "receiver"}` |
+
+请求和响应日志共用这份排除名单，实际业务响应保持不变。当前不支持按路径匹配，填写 `"receiver.mobile"` 无法排除嵌套的手机号。若 `sender` 和 `receiver` 都有 `mobile`，填写 `"mobile"` 会同时排除两处。
 
 ## 3. 配置与替换
 
