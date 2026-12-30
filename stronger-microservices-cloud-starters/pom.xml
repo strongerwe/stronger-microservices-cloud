@@ -13,6 +13,7 @@
     <modules>
         <module>stronger-microservices-cloud-starter-log</module>
         <module>stronger-microservices-cloud-starter-redis</module>
+        <module>stronger-microservices-cloud-starter-context</module>
     </modules>
     <properties>
         <maven.compiler.source>25</maven.compiler.source>

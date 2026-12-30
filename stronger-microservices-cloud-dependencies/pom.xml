@@ -116,6 +116,21 @@
             </dependency>
             <dependency>
                 <groupId>io.stronger</groupId>
+                <artifactId>stronger-microservices-cloud-context-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.stronger</groupId>
+                <artifactId>stronger-microservices-cloud-context-autoconfigure</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.stronger</groupId>
+                <artifactId>stronger-microservices-cloud-context-spring-boot-starter</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.stronger</groupId>
                 <artifactId>stronger-microservices-cloud-redis-core</artifactId>
                 <version>${project.version}</version>
             </dependency>

@@ -1,8 +1,23 @@
 # stronger-microservices-cloud
 
-Stronger 是基于 JDK 25 和 Spring Boot 3.5.11 的 Java 微服务基础框架。核心模块提供统一响应、业务异常和基础实体。应用可按需引入 Starter，记录方法调用日志、读写 Redis 缓存或使用分布式锁。
+Stronger 是基于 JDK 25 和 Spring Boot 3.5.11 的 Java 微服务基础框架。核心模块提供统一响应、业务异常和基础实体。应用可按需引入 Starter，关联同一请求的多次调用、记录方法日志、读写 Redis 缓存或使用分布式锁。
 
 从源码接入时，在仓库根目录执行 `mvn clean install`。业务项目继承 [Stronger Parent](pom.xml) 或导入[框架 BOM](stronger-microservices-cloud-dependencies/pom.xml) 后，在 `dependencies` 中添加所需的 Starter。
+
+## Context Starter 接入指南
+
+Context Starter 为一次同步 Servlet 请求提供跟踪号。应用提供 Servlet Web 环境，默认忽略外部传入的跟踪号。
+
+```xml
+<dependency>
+    <groupId>io.stronger</groupId>
+    <artifactId>stronger-microservices-cloud-context-spring-boot-starter</artifactId>
+</dependency>
+```
+
+在请求处理方法中调用 `StrongerContextHolder.getTraceId()`，默认可在响应头 `X-Trace-Id` 中找到同一个值。配合支持 MDC 的日志后端和 Log Starter，可用该值查找多个方法的日志。
+
+可信上游接入、响应头开关和自定义生成器用法，见 [Context Starter 接入指南](stronger-microservices-cloud-starters/stronger-microservices-cloud-starter-context/README.md)。
 
 ## Log Starter 接入指南
 
