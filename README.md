@@ -1,5 +1,11 @@
 # stronger-microservices-cloud
 
+项目目前处于规划阶段。我们从过往微服务项目中梳理可复用的功能，结合源码分析和实验复盘技术选型，逐步构建新的微服务基础框架。
+
+- [Agent 操作快捷指令](docs/Stronger-Agent操作快捷指令.md) 提供历史功能盘点、组件规划、工程验证和学习复盘的对话示例。
+- [OpenSpec 协作指南](docs/history/openspec.md) 介绍如何提出变更、确认设计、验证并归档。
+- [历史项目工具复盘](docs/history/README.md) 对照四个框架的工具和接入成本，[开发范围与阶段计划](docs/history/new.md) 列出 Stronger 的优先级、验收场景与暂缓项。
+
 ## Redis Starter 接入指南
 
 Redis Starter 提供字符串、JSON 和 Hash 缓存读写，以及基于 Redisson 的方法级分布式锁。应用引入一个依赖即可注入 `StrongerRedisService`，无需手动扫描框架包。
@@ -111,9 +117,13 @@ public class OrderStatusCache {
 | --- | --- | --- |
 | 字符串 | `redis.set("status:42", "paid", 5L, TimeUnit.MINUTES)` | `redis.get("status:42")` |
 | JSON 对象 | `redis.setJson("detail:42", order, Duration.ofMinutes(5))` | `redis.getJson("detail:42", Order.class)` |
+| 模板对象 | `redis.setCacheObject("item:42", order)` | `redis.getCacheObject("item:42", Order.class)` |
+| Hash 对象 | `redis.setHash("items", "42", order)` | `redis.getHash("items", "42", Order.class)` |
 | Hash 字段 | `redis.setHash("order:42", "status", "paid")` | `String status = redis.getHash("order:42", "status")` |
 | 键过期时间 | `redis.expire("order:42", 300)` | `redis.getExpire("order:42")` |
 
-JSON 示例中的 `Order` 是业务对象类型，`Duration` 来自 `java.time`。Hash 的过期时间作用于整个键。使用默认前缀处理时，调用方只传入逻辑键，避免重复拼接 `orders:`。
+示例中的 `Order` 是业务对象类型，`Duration` 来自 `java.time`。Hash 的过期时间作用于整个键。使用默认前缀处理时，调用方只传入逻辑键，避免重复拼接 `orders:`。
+
+升级时注意，带时长的写入和续期至少需要 1 毫秒，删除请用 `delete(key)` 或 `deleteHash(key, fields...)`。动态锁键参数缺失时直接报错。同一方法新开的默认事务会在持锁期间提交或回滚，已有外层事务仍由调用方管理。
 
 有关自定义模板、替换序列化器、覆盖默认 Bean 和运行集成测试的说明，见 [Redis Starter 详细文档](stronger-microservices-cloud-starters/stronger-microservices-cloud-starter-redis/README.md)。
