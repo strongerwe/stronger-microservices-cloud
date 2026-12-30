@@ -1,0 +1,11 @@
+@ordersUrl = http://127.0.0.1:28081
+
+### 先启动 inventory 和 orders，用响应头中的跟踪号查找两端日志
+GET {{ordersUrl}}/orders/42
+X-Trace-Id: client-42
+
+### 库存不足，订单服务返回 409 BUSINESS
+GET {{ordersUrl}}/orders/rejected
+
+### 库存接口返回 404，订单服务返回 502 HTTP
+GET {{ordersUrl}}/orders/missing

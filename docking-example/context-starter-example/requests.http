@@ -1,0 +1,8 @@
+@baseUrl = http://127.0.0.1:28083
+
+### 默认忽略外部编号，比较响应头 X-Trace-Id 与正文
+GET {{baseUrl}}/trace
+X-Trace-Id: client-42
+
+### before 和 after 与响应头相同，inner 为 order-42
+GET {{baseUrl}}/trace/nested

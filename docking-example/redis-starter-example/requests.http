@@ -1,0 +1,14 @@
+@baseUrl = http://127.0.0.1:28085
+
+### 按订单号加锁，写入测试 Redis，成功返回 204
+PUT {{baseUrl}}/orders/42
+Content-Type: application/json
+
+{
+  "status": "paid",
+  "item": {"sku": "A42", "quantity": 2},
+  "channel": "web"
+}
+
+### 五分钟内读取同一订单，缓存缺失返回 404
+GET {{baseUrl}}/orders/42

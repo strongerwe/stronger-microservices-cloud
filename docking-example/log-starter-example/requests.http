@@ -1,0 +1,24 @@
+@baseUrl = http://127.0.0.1:28084
+
+### 自定义请求，日志保留城市，排除令牌和嵌套手机号
+POST {{baseUrl}}/orders
+Content-Type: application/json
+
+{
+  "orderId": "42",
+  "token": "demo-token",
+  "receiver": {
+    "city": "杭州",
+    "mobile": "demo-mobile"
+  }
+}
+
+### Map 请求，日志仅保留订单号
+POST {{baseUrl}}/orders/map
+Content-Type: application/json
+
+{
+  "orderId": "43",
+  "token": "demo-token",
+  "mobile": "demo-mobile"
+}
