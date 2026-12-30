@@ -101,7 +101,17 @@
             </dependency>
             <dependency>
                 <groupId>io.stronger</groupId>
-                <artifactId>stronger-microservices-cloud-log</artifactId>
+                <artifactId>stronger-microservices-cloud-log-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.stronger</groupId>
+                <artifactId>stronger-microservices-cloud-log-autoconfigure</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.stronger</groupId>
+                <artifactId>stronger-microservices-cloud-log-spring-boot-starter</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

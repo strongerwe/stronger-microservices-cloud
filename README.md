@@ -6,6 +6,21 @@
 - [OpenSpec 协作指南](docs/history/openspec.md) 介绍如何提出变更、确认设计、验证并归档。
 - [历史项目工具复盘](docs/history/README.md) 对照四个框架的工具和接入成本，[开发范围与阶段计划](docs/history/new.md) 列出 Stronger 的优先级、验收场景与暂缓项。
 
+## Log Starter 接入指南
+
+Servlet 应用继承 Stronger Parent 或导入框架 BOM 后，在 `dependencies` 中添加日志 Starter。业务无需配置数据库、Redis 或操作日志服务。
+
+```xml
+<dependency>
+    <groupId>io.stronger</groupId>
+    <artifactId>stronger-microservices-cloud-log-spring-boot-starter</artifactId>
+</dependency>
+```
+
+在经过 Spring 代理调用的公开方法上添加 `@AopLog(title = "提交订单", excludeParamNames = {"mobile", "token"})`。默认在 `logs/<应用名>.log` 中按同一个调用标识查找请求、响应和耗时。设置 `stronger.log.enabled=false` 可以关闭默认采集。
+
+从原日志模块升级时需要替换依赖，覆写过 `saveOperLog` 的子类还需改用 `OperationLogEvent` 并重新编译。详见 [Log Starter 接入、过滤与迁移说明](stronger-microservices-cloud-starters/stronger-microservices-cloud-starter-log/README.md)。
+
 ## Redis Starter 接入指南
 
 Redis Starter 提供字符串、JSON 和 Hash 缓存读写，以及基于 Redisson 的方法级分布式锁。应用引入一个依赖即可注入 `StrongerRedisService`，无需手动扫描框架包。

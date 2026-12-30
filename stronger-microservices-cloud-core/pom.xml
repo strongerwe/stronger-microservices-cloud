@@ -13,7 +13,6 @@
 
     <modules>
         <module>stronger-microservices-cloud-common</module>
-        <module>stronger-microservices-cloud-log</module>
         <module>stronger-microservices-cloud-domain</module>
     </modules>
     <properties>

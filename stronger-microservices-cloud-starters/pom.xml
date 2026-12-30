@@ -11,6 +11,7 @@
     <artifactId>stronger-microservices-cloud-starters</artifactId>
     <packaging>pom</packaging>
     <modules>
+        <module>stronger-microservices-cloud-starter-log</module>
         <module>stronger-microservices-cloud-starter-redis</module>
     </modules>
     <properties>

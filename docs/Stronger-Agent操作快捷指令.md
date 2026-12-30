@@ -50,7 +50,7 @@ doc 操作日志历史复盘与组件规划
 
 | 要回答的问题 | 本项目的例子 |
 | --- | --- |
-| 当前能确认什么 | [LogAspect](../stronger-microservices-cloud-core/stronger-microservices-cloud-log/src/main/java/io/stronger/log/aspect/LogAspect.java) 已有请求和响应日志处理，`saveOperLog` 中的远程持久化仍为 TODO。 |
+| 当前能确认什么 | [LogAspect](../stronger-microservices-cloud-starters/stronger-microservices-cloud-starter-log/stronger-microservices-cloud-log-core/src/main/java/io/stronger/log/aspect/LogAspect.java) 已有请求和响应日志处理，`saveOperLog` 中的远程持久化仍为 TODO。 |
 | 哪个决定还没做 | 如果消费方没有日志服务，是否仅记录文件？写入端超时是否影响业务返回？ |
 | 如何验证 | 区分文件输出、敏感字段过滤、业务异常透传和远程写入四个场景，分别列证据。 |
 | 下次怎样复用 | 写清最小依赖、开关、可替换接口及回退方法，说明哪些策略由消费方决定。 |
@@ -100,10 +100,14 @@ mvn -pl :stronger-microservices-cloud-redis-spring-boot-starter -am test
 | --- | --- |
 | `common` | `stronger-microservices-cloud-common` |
 | `domain` | `stronger-microservices-cloud-domain` |
-| `log` | `stronger-microservices-cloud-log` |
+| `log-core` | `stronger-microservices-cloud-log-core` |
+| `log-auto` | `stronger-microservices-cloud-log-autoconfigure` |
+| `log` | `stronger-microservices-cloud-log-spring-boot-starter` |
 | `redis-core` | `stronger-microservices-cloud-redis-core` |
 | `redis-auto` | `stronger-microservices-cloud-redis-autoconfigure` |
 | `redis` | `stronger-microservices-cloud-redis-spring-boot-starter` |
+
+执行 `smoke 日志` 时按 [Log Starter 接入指南](../stronger-microservices-cloud-starters/stronger-microservices-cloud-starter-log/README.md) 验证两种接入、宿主配置、切面替换和敏感数据过滤。分别检查实际文件、控制台与 `OperationLogEvent`，保留远程持久化 TODO。
 
 [Redis 集成测试](../stronger-microservices-cloud-starters/stronger-microservices-cloud-starter-redis/README.md) 使用数据库 0 和 3，指令会读写测试键。只使用确认可用的独立测试实例。普通 `verify` 未指定测试端口时，部分用例会跳过。配置绑定成功与实际连接验证要分别报告。
 
