@@ -11,6 +11,9 @@
 
     <modules>
         <module>dict-core-example</module>
+        <module>excel-core-example</module>
+        <module>excel-dict-example</module>
+        <module>excel-starter-example</module>
         <module>dict-starter-example</module>
         <module>context-starter-example</module>
         <module>log-starter-example</module>

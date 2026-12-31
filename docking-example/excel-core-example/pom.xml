@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>io.stronger</groupId>
+        <artifactId>stronger-microservices-cloud</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>example</groupId>
+    <artifactId>excel-core-example</artifactId>
+    <version>1.4.2</version>
+
+    <dependencies>
+        <dependency>
+            <groupId>io.stronger</groupId>
+            <artifactId>stronger-microservices-cloud-dict-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.stronger</groupId>
+            <artifactId>stronger-microservices-cloud-excel-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.logging.log4j</groupId>
+            <artifactId>log4j-core</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+    </dependencies>
+</project>

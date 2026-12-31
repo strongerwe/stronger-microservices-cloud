@@ -1,6 +1,6 @@
 # stronger-microservices-cloud
 
-Stronger 是基于 JDK 25 和 Spring Boot 3.5.11 的 Java 微服务基础框架。核心模块提供统一响应、业务异常、基础实体和字典批量解析。应用可按需引入 Starter，为响应补充字典标签、关联跨服务请求、处理 Feign 调用失败、记录方法日志、读写 Redis 缓存或使用分布式锁。
+Stronger 是基于 JDK 25 和 Spring Boot 3.5.11 的 Java 微服务基础框架。核心模块提供统一响应、业务异常、基础实体、字典批量解析和 Excel 单表读写。应用可按需引入 Starter，为响应补充字典标签、关联跨服务请求、处理 Feign 调用失败、记录方法日志、读写 Redis 缓存或使用分布式锁。
 
 从源码接入时，在仓库根目录执行 `mvn clean install`。业务项目继承 [Stronger Parent](pom.xml) 或导入[框架 BOM](stronger-microservices-cloud-dependencies/pom.xml) 后，在 `dependencies` 中添加所需的组件。
 
@@ -18,6 +18,36 @@ Dict Core 只依赖 JDK 25。调用 `DictResolver.resolve(keys)` 一次解析整
 ```
 
 枚举注册、业务字典刷新与异常处理见[字典接入指南](stronger-microservices-cloud-core/stronger-microservices-cloud-dict-core/README.md)。
+
+## Excel 单表读写
+
+Excel Core 使用显式列定义读写单工作表 XLSX。调用 `ExcelIO.read` 分批校验并保存数据，调用 `ExcelIO.write` 从迭代器逐行导出。
+
+```xml
+<dependency>
+    <groupId>io.stronger</groupId>
+    <artifactId>stronger-microservices-cloud-excel-core</artifactId>
+</dependency>
+```
+
+列映射、失败后对账和分页字典示例见 [Excel Core 接入指南](stronger-microservices-cloud-core/stronger-microservices-cloud-excel-core/README.md)。
+
+如需字典下拉、按标签反查或同时展示编码和名称，直接引入 `stronger-microservices-cloud-excel-dict`。它包含 Excel Core 和 Dict Core，支持系统枚举和业务字典。候选授权和模板示例见 [Excel Dict 接入指南](stronger-microservices-cloud-core/stronger-microservices-cloud-excel-dict/README.md)。
+
+## Excel Starter 接入指南
+
+在 Spring Boot 应用中用同一个 JavaBean 生成 XLSX 模板、导出数据和分批导入。Servlet MVC 应用还可直接下载附件。
+
+```xml
+<dependency>
+    <groupId>io.stronger</groupId>
+    <artifactId>stronger-microservices-cloud-excel-spring-boot-starter</artifactId>
+</dependency>
+```
+
+用 `@ExcelSheet` 和 `@ExcelColumn` 声明工作表和列，注入 `StrongerExcel`，调用 `writeTemplate` 后打开文件核对表头。需要下拉或反查时再添加 `@ExcelDict`。
+
+字典授权、批次进度及中文附件下载示例见 [Excel Starter 接入指南](stronger-microservices-cloud-starters/stronger-microservices-cloud-starter-excel/README.md)。
 
 ## Dict Starter 接入指南
 

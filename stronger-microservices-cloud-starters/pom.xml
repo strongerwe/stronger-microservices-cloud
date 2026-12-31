@@ -16,6 +16,7 @@
         <module>stronger-microservices-cloud-starter-context</module>
         <module>stronger-microservices-cloud-starter-feign</module>
         <module>stronger-microservices-cloud-starter-dict</module>
+        <module>stronger-microservices-cloud-starter-excel</module>
     </modules>
     <properties>
         <maven.compiler.source>25</maven.compiler.source>

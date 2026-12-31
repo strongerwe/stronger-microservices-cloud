@@ -1,9 +1,10 @@
 # 组件对接示例
 
-从业务项目的角度接入独立 Java 库或 Starter。[字典示例](#字典批量解析)直接在命令行运行。HTTP 示例默认仅监听 `127.0.0.1`，只有 Redis 示例需要额外服务。
+从业务项目的角度接入独立 Java 库或 Starter。[字典解析](#字典批量解析)、[Excel 单表读写](#excel-单表读写)和 [Excel 字典列](#excel-字典列)直接在命令行运行。HTTP 示例默认仅监听 `127.0.0.1`，只有 Redis 示例需要额外服务。
 
 | 示例 | 默认端口 | 观察什么 | HTTP 请求 |
 | --- | --- | --- | --- |
+| [Excel Starter](#excel-starter) | 28087 | 下载订单模板、填表后导回原码，模拟第三批保存失败 | [requests.http](excel-starter-example/requests.http) |
 | [Dict](#dict) | 28086 | 相同编码按系统状态和业务渠道得到不同标签，比较属性回填与 Jackson 追加 | [requests.http](dict-starter-example/requests.http) |
 | [Context](#context) | 28083 | 响应头、正文和日志使用同一个跟踪号，嵌套调用后恢复外层值 | [requests.http](context-starter-example/requests.http) |
 | [Log](#log) | 28084 | 订单入参、响应和嵌套字段过滤 | [requests.http](log-starter-example/requests.http) |
@@ -21,7 +22,7 @@ mvn -f docking-example/pom.xml clean package
 
 只构建一个示例时，第二条命令可改为 `mvn -f docking-example/log-starter-example/pom.xml clean package`。也可以在 IDE 中打开 [docking-example/pom.xml](pom.xml)，运行各应用的启动类，再用对应的 `requests.http` 或下方的 curl 命令发送请求。
 
-示例目录名和 Maven `artifactId` 保持一致。纯 Java 库采用 `<能力名>-core-example`，Starter 采用 `<能力名>-starter-example`。同一示例涉及多个应用时，按业务角色命名子目录，如 `orders` 和 `inventory`。框架依赖使用完整坐标。示例应用的版本为 `1.4.2`，独立于框架版本。
+示例目录名和 Maven `artifactId` 保持一致。核心库采用 `<能力名>-core-example`，独立扩展采用 `<能力名>-<扩展名>-example`，Starter 采用 `<能力名>-starter-example`。同一示例涉及多个应用时，按业务角色命名子目录，如 `orders` 和 `inventory`。框架依赖使用完整坐标。示例应用的版本为 `1.4.2`，独立于框架版本。
 
 如需更换端口，在启动命令后添加 `--server.port=新端口`，同时调整请求地址。日志相对于应用的启动目录写入。验证完成后，在启动应用的终端按 Ctrl+C 停止。
 
@@ -49,6 +50,84 @@ cd ../..
 ```
 
 最后两次请求都未新增业务调用。未知码保留原值，漏注册的系统类型使整批失败。程序运行后自行退出，无需清理服务或数据。
+
+## Excel 单表读写
+
+[示例入口](excel-core-example/src/main/java/example/excel/ExcelExample.java) · [订单列定义](excel-core-example/src/main/java/example/excel/OrderRow.java) · [分页字典解析](excel-core-example/src/main/java/example/excel/OrderPages.java) · [接入指南](../stronger-microservices-cloud-core/stronger-microservices-cloud-excel-core/README.md)
+
+安装框架后，在 IDE 中运行 `example.excel.ExcelExample`，或在仓库根目录执行以下命令（macOS / Linux）。
+
+```bash
+mvn -f docking-example/excel-core-example/pom.xml clean verify dependency:build-classpath -Dmdep.outputFile=target/classpath.txt
+cd docking-example/excel-core-example
+java -Djava.awt.headless=true -cp "target/classes:$(cat target/classpath.txt)" example.excel.ExcelExample
+cd ../..
+```
+
+示例生成两页共 8 条订单，每页解析一次字典，每批导入 2 行。下面两次导入都只确认了 4 行。第一次可以直接修正校验错误，第二次需要先核实保存结果。示例还会模拟第二页字典读取失败，并在退出前清理所有示例文件。
+
+```text
+按页解析=2 业务查询=2 游标已关闭
+正常导入 确认=8 渠道原码=[01, 02, 99, 01, 01, 02, 99, 01]
+校验拒绝 第7行第2列 确认=4 第三批未调用保存
+保存异常 确认=4 第6至7行=UNKNOWN 请先对账
+按页解析=2 业务查询=2 游标已关闭
+第二页字典加载失败 已丢弃临时输出，未发布文件
+```
+
+## Excel 字典列
+
+[示例入口](excel-dict-example/src/main/java/example/exceldict/ExcelDictExample.java) · [订单列和枚举](excel-dict-example/src/main/java/example/exceldict/OrderRow.java) · [接入指南](../stronger-microservices-cloud-core/stronger-microservices-cloud-excel-dict/README.md)
+
+安装框架后，在仓库根目录运行以下命令。示例同时使用业务渠道下拉、系统状态标签和原渠道双列，按两行一批保存。
+
+```bash
+mvn -f docking-example/excel-dict-example/pom.xml clean verify dependency:build-classpath -Dmdep.outputFile=target/classpath.txt
+cd docking-example/excel-dict-example
+java -Djava.awt.headless=true -cp "target/classes:$(cat target/classpath.txt)" example.exceldict.ExcelDictExample
+cd ../..
+```
+
+```text
+确认=3 首单渠道=02 状态=02 原渠道=01
+第4行第2列 DICT_CHOICE_INVALID 已确认=2
+保存异常 第2批=UNKNOWN 已确认=2 先对账
+准备失败 MISSING_PROVIDER 未发布文件
+```
+
+第二批校验失败时没有调用保存。保存抛错时需核实第二批的实际写入结果。要生成可填写的模板并核对原码，见[桌面 Excel 验证步骤](../stronger-microservices-cloud-core/stronger-microservices-cloud-excel-dict/README.md#桌面-excel-验证)。
+
+## Excel Starter
+
+[订单列声明](excel-starter-example/src/main/java/example/excelstarter/OrderRow.java) · [渠道候选](excel-starter-example/src/main/java/example/excelstarter/ExcelExampleApplication.java) · [订单接口](excel-starter-example/src/main/java/example/excelstarter/OrderController.java) · [接入指南](../stronger-microservices-cloud-starters/stronger-microservices-cloud-starter-excel/README.md)
+
+按上面的构建步骤打包后，在仓库根目录启动示例。数据均为模拟订单，日志写到控制台，无需数据库、Redis 或字典服务。
+
+```bash
+java -jar docking-example/excel-starter-example/target/excel-starter-example-1.4.2.jar
+```
+
+另开终端，用临时目录保存示例文件。也可以在 IDE 执行 [requests.http](excel-starter-example/requests.http)。
+
+```bash
+cd "$(mktemp -d)"
+base=http://127.0.0.1:28087/orders
+curl -fsS -D - "$base/template" -o template.xlsx
+curl -fsS "$base/export" -o orders.xlsx
+curl -fsS -F file=@orders.xlsx "$base/import"
+```
+
+空模板的业务表只有表头。订单文件中 B2、B3 分别显示 `门店 [02]` 和 `=直销, [华东] [03]`。上传订单文件后，预期 `status=COMPLETED`、`channels=["02","03"]`、`report.acknowledgedRows=2`。每次操作在控制台显示一次“加载订单字典，类型数 1”。
+
+在桌面 Excel 打开 `template.xlsx`，从 B2、B3 下拉列表依次选择上述两项，另存为同目录的 `filled.xlsx`。在刚才的终端继续执行以下命令，核对第一条请求返回的原码，再观察第三批保存失败。
+
+```bash
+curl -fsS -F file=@filled.xlsx "$base/import"
+curl -fsS "$base/export?count=3000" -o batches.xlsx
+curl -i -F file=@batches.xlsx "$base/import?failThird=true"
+```
+
+最后一条请求预期 HTTP 409、`stage=CONSUME`、`batch.delivery=UNKNOWN`。前两批已确认 2,000 行，第 2,002 至 3,001 行需先对账。示例没有实际写库。停止应用后可清理下载和另存的样本文件。追加 `--stronger.excel.web.enabled=false` 重启时，示例会撤下依赖下载服务的整个订单控制器，模板请求返回 404，基础读写服务仍可用。
 
 ## Dict
 

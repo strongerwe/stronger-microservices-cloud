@@ -1,0 +1,2 @@
+io.stronger.excel.spring.config.ExcelAutoConfiguration
+io.stronger.excel.spring.config.ExcelWebAutoConfiguration

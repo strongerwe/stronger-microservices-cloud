@@ -1,0 +1,48 @@
+@base = http://127.0.0.1:28087/orders
+
+### 下载空模板，另存填写结果为本目录的 filled.xlsx
+GET {{base}}/template
+
+### 下载两条订单，两个渠道的原码为 02 和 03
+GET {{base}}/export
+>>! ./orders.xlsx
+
+### 回读上一步的导出文件
+POST {{base}}/import
+Content-Type: multipart/form-data; boundary=OrdersBoundary
+
+--OrdersBoundary
+Content-Disposition: form-data; name="file"; filename="orders.xlsx"
+Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+
+< ./orders.xlsx
+--OrdersBoundary--
+
+### 上传填写后另存的文件
+POST {{base}}/import
+Content-Type: multipart/form-data; boundary=OrdersBoundary
+
+--OrdersBoundary
+Content-Disposition: form-data; name="file"; filename="filled.xlsx"
+Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+
+< ./filled.xlsx
+--OrdersBoundary--
+
+### 下载三批模拟订单
+GET {{base}}/export?count=3000
+>>! ./batches.xlsx
+
+### 第三批保存抛错，预期 HTTP 409 和 UNKNOWN
+POST {{base}}/import?failThird=true
+Content-Type: multipart/form-data; boundary=OrdersBoundary
+
+--OrdersBoundary
+Content-Disposition: form-data; name="file"; filename="batches.xlsx"
+Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+
+< ./batches.xlsx
+--OrdersBoundary--
+
+### 超出示例允许的范围，预期 HTTP 400
+GET {{base}}/export?count=100001
