@@ -1,9 +1,10 @@
-# Starter 对接示例
+# 组件对接示例
 
-这里的应用从业务项目的角度接入 Starter。选择一个示例即可运行，只有 Redis 示例需要额外服务。所有应用默认仅监听 `127.0.0.1`。
+从业务项目的角度接入独立 Java 库或 Starter。[字典示例](#字典批量解析)直接在命令行运行。HTTP 示例默认仅监听 `127.0.0.1`，只有 Redis 示例需要额外服务。
 
 | 示例 | 默认端口 | 观察什么 | HTTP 请求 |
 | --- | --- | --- | --- |
+| [Dict](#dict) | 28086 | 相同编码按系统状态和业务渠道得到不同标签，比较属性回填与 Jackson 追加 | [requests.http](dict-starter-example/requests.http) |
 | [Context](#context) | 28083 | 响应头、正文和日志使用同一个跟踪号，嵌套调用后恢复外层值 | [requests.http](context-starter-example/requests.http) |
 | [Log](#log) | 28084 | 订单入参、响应和嵌套字段过滤 | [requests.http](log-starter-example/requests.http) |
 | [Redis](#redis) | 28085 | 按订单号加锁，分别读写字符串、JSON 和 Hash | [requests.http](redis-starter-example/requests.http) |
@@ -20,9 +21,55 @@ mvn -f docking-example/pom.xml clean package
 
 只构建一个示例时，第二条命令可改为 `mvn -f docking-example/log-starter-example/pom.xml clean package`。也可以在 IDE 中打开 [docking-example/pom.xml](pom.xml)，运行各应用的启动类，再用对应的 `requests.http` 或下方的 curl 命令发送请求。
 
-示例目录和 Maven `artifactId` 统一采用 `<能力名>-starter-example`。同一示例涉及多个应用时，按业务角色命名子目录，如 `orders` 和 `inventory`。框架依赖使用完整坐标。示例应用的版本为 `1.4.2`，独立于框架版本。
+示例目录名和 Maven `artifactId` 保持一致。纯 Java 库采用 `<能力名>-core-example`，Starter 采用 `<能力名>-starter-example`。同一示例涉及多个应用时，按业务角色命名子目录，如 `orders` 和 `inventory`。框架依赖使用完整坐标。示例应用的版本为 `1.4.2`，独立于框架版本。
 
 如需更换端口，在启动命令后添加 `--server.port=新端口`，同时调整请求地址。日志相对于应用的启动目录写入。验证完成后，在启动应用的终端按 Ctrl+C 停止。
+
+## 字典批量解析
+
+[示例入口](dict-core-example/src/main/java/example/dict/DictExample.java) · [状态枚举](dict-core-example/src/main/java/example/dict/OrderStatus.java) · [业务提供方](dict-core-example/src/main/java/example/dict/BusinessDictProvider.java) · [接入指南](../stronger-microservices-cloud-core/stronger-microservices-cloud-dict-core/README.md)
+
+先按上方步骤安装框架。示例使用内存数据，无需 Web 容器、数据库或 Redis。在 IDE 中运行 `example.dict.DictExample`，或从仓库根目录执行以下命令（macOS / Linux）。
+
+```bash
+mvn -f docking-example/dict-core-example/pom.xml clean verify dependency:build-classpath -Dmdep.outputFile=target/classpath.txt
+cd docking-example/dict-core-example
+java -cp "target/classes:$(cat target/classpath.txt)" example.dict.DictExample
+cd ../..
+```
+
+同一页 100 行订单有三种状态和两种渠道。纯系统样例只查状态，纯业务与混合样例同时查状态和渠道。每种业务类型模拟一次读取。预期控制台输出如下。
+
+```text
+纯业务 字段=200 命中键=5 业务调用=1 模拟读取=2 前两项=[待支付, 小程序]
+纯系统 字段=100 命中键=3 业务调用=0 模拟读取=0 前两项=[待支付, 已支付]
+混合 字段=200 命中键=5 业务调用=1 模拟读取=1 前两项=[待支付, 小程序]
+未知状态 code=99 label=null
+漏注册 系统字典类型未注册，业务累计调用=2
+```
+
+最后两次请求都未新增业务调用。未知码保留原值，漏注册的系统类型使整批失败。程序运行后自行退出，无需清理服务或数据。
+
+## Dict
+
+[订单接口](dict-starter-example/src/main/java/example/dict/OrderController.java) · [字段注解](dict-starter-example/src/main/java/example/dict/OrderCodes.java) · [业务提供方](dict-starter-example/src/main/java/example/dict/DictExampleApplication.java) · [接入指南](../stronger-microservices-cloud-starters/stronger-microservices-cloud-starter-dict/README.md)
+
+完成上方构建后，在仓库根目录启动应用。状态来自系统枚举，渠道使用内存数据，无需数据库或 Redis。
+
+```bash
+java -jar docking-example/dict-starter-example/target/dict-starter-example-1.4.2.jar
+```
+
+另开终端执行以下请求，或直接运行 [requests.http](dict-starter-example/requests.http)。
+
+```bash
+curl -s http://127.0.0.1:28086/orders
+curl -s http://127.0.0.1:28086/orders/append
+curl -s 'http://127.0.0.1:28086/orders?channel=99'
+curl -i 'http://127.0.0.1:28086/orders?channel=offline'
+```
+
+第一条返回成功包装的两行订单，首行两个 `"01"` 分别对应“已支付”和“小程序”。第二条直接返回单个对象，Jackson 追加相同标签。第三条保留未知渠道 `"99"`，首行 `channelLabel` 为空。第四条模拟渠道查询失败，由示例返回 HTTP 503 和业务码 `"-1"`。示例不写入外部数据，停服即可。
 
 ## Context
 

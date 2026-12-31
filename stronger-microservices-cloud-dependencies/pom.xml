@@ -101,6 +101,21 @@
             </dependency>
             <dependency>
                 <groupId>io.stronger</groupId>
+                <artifactId>stronger-microservices-cloud-dict-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.stronger</groupId>
+                <artifactId>stronger-microservices-cloud-dict-autoconfigure</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.stronger</groupId>
+                <artifactId>stronger-microservices-cloud-dict-spring-boot-starter</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.stronger</groupId>
                 <artifactId>stronger-microservices-cloud-log-core</artifactId>
                 <version>${project.version}</version>
             </dependency>

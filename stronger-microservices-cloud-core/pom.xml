@@ -14,6 +14,7 @@
     <modules>
         <module>stronger-microservices-cloud-common</module>
         <module>stronger-microservices-cloud-domain</module>
+        <module>stronger-microservices-cloud-dict-core</module>
     </modules>
     <properties>
         <maven.compiler.source>25</maven.compiler.source>

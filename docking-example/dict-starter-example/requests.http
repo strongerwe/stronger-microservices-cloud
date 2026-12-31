@@ -1,0 +1,13 @@
+@host = http://127.0.0.1:28086
+
+### 显式属性，状态与渠道同码不同义
+GET {{host}}/orders
+
+### 省略标签属性，由 Jackson 追加
+GET {{host}}/orders/append
+
+### 未知业务码，保留 99，标签为空
+GET {{host}}/orders?channel=99
+
+### 模拟业务源不可用，由应用返回 HTTP 503
+GET {{host}}/orders?channel=offline

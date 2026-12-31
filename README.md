@@ -1,10 +1,38 @@
 # stronger-microservices-cloud
 
-Stronger 是基于 JDK 25 和 Spring Boot 3.5.11 的 Java 微服务基础框架。核心模块提供统一响应、业务异常和基础实体。应用可按需引入 Starter，关联跨服务请求、处理 Feign 调用失败、记录方法日志、读写 Redis 缓存或使用分布式锁。
+Stronger 是基于 JDK 25 和 Spring Boot 3.5.11 的 Java 微服务基础框架。核心模块提供统一响应、业务异常、基础实体和字典批量解析。应用可按需引入 Starter，为响应补充字典标签、关联跨服务请求、处理 Feign 调用失败、记录方法日志、读写 Redis 缓存或使用分布式锁。
 
-从源码接入时，在仓库根目录执行 `mvn clean install`。业务项目继承 [Stronger Parent](pom.xml) 或导入[框架 BOM](stronger-microservices-cloud-dependencies/pom.xml) 后，在 `dependencies` 中添加所需的 Starter。
+从源码接入时，在仓库根目录执行 `mvn clean install`。业务项目继承 [Stronger Parent](pom.xml) 或导入[框架 BOM](stronger-microservices-cloud-dependencies/pom.xml) 后，在 `dependencies` 中添加所需的组件。
 
-可运行的 [Starter 对接示例](docking-example/README.md) 集中在 `docking-example/`，每个示例都提供启动命令和可直接发送的 HTTP 请求。
+可运行的[对接示例](docking-example/README.md)包含命令行示例和 Starter 的 HTTP 请求。
+
+## 字典批量解析
+
+Dict Core 只依赖 JDK 25。调用 `DictResolver.resolve(keys)` 一次解析整页编码。混合路由在本地查找 `sys.` 系统枚举，仅将去重后的业务键交给业务提供方。
+
+```xml
+<dependency>
+    <groupId>io.stronger</groupId>
+    <artifactId>stronger-microservices-cloud-dict-core</artifactId>
+</dependency>
+```
+
+枚举注册、业务字典刷新与异常处理见[字典接入指南](stronger-microservices-cloud-core/stronger-microservices-cloud-dict-core/README.md)。
+
+## Dict Starter 接入指南
+
+Dict Starter 在 Spring MVC 写出 JSON 前批量解析字典。系统枚举在本地查询，业务字典通过应用提供的一个 `DictProvider` 批量读取。
+
+```xml
+<dependency>
+    <groupId>io.stronger</groupId>
+    <artifactId>stronger-microservices-cloud-dict-spring-boot-starter</artifactId>
+</dependency>
+```
+
+在控制器方法上添加 `@DictTranslate`，用 `@EnumDict` 或 `@BizDict` 标记编码字段。请求接口后可同时看到原码和对应的标签属性，例如 `status` 与 `statusLabel`。
+
+枚举注册、业务方法接入和 Jackson 追加字段示例见 [Dict Starter 接入指南](stronger-microservices-cloud-starters/stronger-microservices-cloud-starter-dict/README.md)。
 
 ## Context Starter 接入指南
 

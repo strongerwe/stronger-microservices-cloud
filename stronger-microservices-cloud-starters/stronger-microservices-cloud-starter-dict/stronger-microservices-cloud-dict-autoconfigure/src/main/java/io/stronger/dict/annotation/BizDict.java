@@ -1,0 +1,25 @@
+package io.stronger.dict.annotation;
+
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
+
+/**
+ * 指定响应编码对应的业务字典类型及标签目标
+ *
+ * <p>类型：@interface；源文件：BizDict.java</p>
+ * <p>创建时间：2026/12/30 20:20</p>
+ *
+ * @author stronger
+ * @version 0.0.1
+ * @since 2026/12/30
+ */
+@Target(ElementType.FIELD)
+@Retention(RetentionPolicy.RUNTIME)
+public @interface BizDict {
+
+    String value();
+
+    String target() default "";
+}

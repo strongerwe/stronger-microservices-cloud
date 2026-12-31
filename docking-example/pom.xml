@@ -10,6 +10,8 @@
     <packaging>pom</packaging>
 
     <modules>
+        <module>dict-core-example</module>
+        <module>dict-starter-example</module>
         <module>context-starter-example</module>
         <module>log-starter-example</module>
         <module>redis-starter-example</module>
