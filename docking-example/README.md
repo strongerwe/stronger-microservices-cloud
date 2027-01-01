@@ -1,6 +1,6 @@
 # 组件对接示例
 
-从业务项目的角度接入独立 Java 库或 Starter。[分页与排序](#分页与排序)、[字典解析](#字典批量解析)、[Excel 单表读写](#excel-单表读写)和 [Excel 字典列](#excel-字典列)直接在命令行运行。HTTP 示例默认仅监听 `127.0.0.1`，只有 Redis 示例需要额外服务。
+从业务项目的角度接入独立 Java 库或 Starter。[分页与排序](#分页与排序)、[MyBatis-Plus 分页](#mybatis-plus-分页)、[字典解析](#字典批量解析)、[Excel 单表读写](#excel-单表读写)和 [Excel 字典列](#excel-字典列)直接在命令行运行。HTTP 示例默认仅监听 `127.0.0.1`，只有 Redis 示例需要额外服务。
 
 | 示例 | 默认端口 | 观察什么 | HTTP 请求 |
 | --- | --- | --- | --- |
@@ -40,6 +40,21 @@ cd ../..
 ```
 
 6 笔订单中有 5 笔已支付，创建时间相同。第二页按编号倒序返回 103、102，同时显示原码与字典标签。传入新文件路径时，示例另行导出全部 5 笔匹配订单。列表计数一次，分批导出不再计数。省略文件路径时只查询列表，已有文件不会被覆盖。
+
+## MyBatis-Plus 分页
+
+[运行入口](mybatis-core-example/src/main/java/example/mybatis/MybatisExample.java) · [订单仓储](mybatis-core-example/src/main/java/example/mybatis/OrderRepository.java) · [查询 XML](mybatis-core-example/src/main/resources/example/mybatis/OrderMapper.xml) · [接入指南](../stronger-microservices-cloud-starters/stronger-microservices-cloud-starter-mybatis/README.md)
+
+先安装框架，再从仓库根目录执行。示例在 H2 内存库初始化订单和明细，无需启动外部数据库。
+
+```bash
+mvn -f docking-example/mybatis-core-example/pom.xml clean verify dependency:build-classpath -Dmdep.outputFile=target/classpath.txt
+cd docking-example/mybatis-core-example
+java -Djava.awt.headless=true -cp "target/classes:$(cat target/classpath.txt)" example.mybatis.MybatisExample target/orders.xlsx
+cd ../..
+```
+
+BaseMapper 和 XML 均应输出第 2 页、总数 5、订单编号 103 和 102。103 的两条明细只占一个订单位置。传入新文件路径时还会导出编号 104 至 101 的 4 笔订单。省略路径只查询，已有文件不会被覆盖。
 
 ## 字典批量解析
 

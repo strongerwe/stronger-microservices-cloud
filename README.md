@@ -19,6 +19,19 @@ Pagination Core 只依赖 JDK 25。用 `PageRequest<Q>` 接收查询条件，调
 
 排序规则、精确计数和无总数导出见[分页接入指南](stronger-microservices-cloud-core/stronger-microservices-cloud-pagination-core/README.md)。
 
+## MyBatis-Plus 分页
+
+已有 MyBatis-Plus 的应用可通过 `MybatisPlusPages.selectPage` 对接 BaseMapper 或自定义 XML，导出时通过 `selectBatch` 免计数取行。应用负责配置分页插件。
+
+```xml
+<dependency>
+    <groupId>io.stronger</groupId>
+    <artifactId>stronger-microservices-cloud-mybatis-core</artifactId>
+</dependency>
+```
+
+插件依赖、列映射及一对多查询见 [MyBatis Core 接入指南](stronger-microservices-cloud-starters/stronger-microservices-cloud-starter-mybatis/README.md)。
+
 ## 字典批量解析
 
 Dict Core 只依赖 JDK 25。调用 `DictResolver.resolve(keys)` 一次解析整页编码。混合路由在本地查找 `sys.` 系统枚举，仅将去重后的业务键交给业务提供方。
