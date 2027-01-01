@@ -1,10 +1,23 @@
 # stronger-microservices-cloud
 
-Stronger 是基于 JDK 25 和 Spring Boot 3.5.11 的 Java 微服务基础框架。核心模块提供统一响应、业务异常、基础实体、字典批量解析和 Excel 单表读写。应用可按需引入 Starter，为响应补充字典标签、关联跨服务请求、处理 Feign 调用失败、记录方法日志、读写 Redis 缓存或使用分布式锁。
+Stronger 是基于 JDK 25 和 Spring Boot 3.5.11 的 Java 微服务基础框架。核心模块提供统一响应、业务异常、基础实体、分页与排序、字典批量解析和 Excel 单表读写。应用可按需引入 Starter，为响应补充字典标签、关联跨服务请求、处理 Feign 调用失败、记录方法日志、读写 Redis 缓存或使用分布式锁。
 
 从源码接入时，在仓库根目录执行 `mvn clean install`。业务项目继承 [Stronger Parent](pom.xml) 或导入[框架 BOM](stronger-microservices-cloud-dependencies/pom.xml) 后，在 `dependencies` 中添加所需的组件。
 
 可运行的[对接示例](docking-example/README.md)包含命令行示例和 Starter 的 HTTP 请求。
+
+## 分页与排序
+
+Pagination Core 只依赖 JDK 25。用 `PageRequest<Q>` 接收查询条件，调用 `PagePolicy.resolve` 校验页码、页长和排序字段，查询后用 `PageResult.map` 转换每行并保留分页信息。
+
+```xml
+<dependency>
+    <groupId>io.stronger</groupId>
+    <artifactId>stronger-microservices-cloud-pagination-core</artifactId>
+</dependency>
+```
+
+排序规则、精确计数和无总数导出见[分页接入指南](stronger-microservices-cloud-core/stronger-microservices-cloud-pagination-core/README.md)。
 
 ## 字典批量解析
 

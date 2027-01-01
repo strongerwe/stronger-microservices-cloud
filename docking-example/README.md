@@ -1,6 +1,6 @@
 # 组件对接示例
 
-从业务项目的角度接入独立 Java 库或 Starter。[字典解析](#字典批量解析)、[Excel 单表读写](#excel-单表读写)和 [Excel 字典列](#excel-字典列)直接在命令行运行。HTTP 示例默认仅监听 `127.0.0.1`，只有 Redis 示例需要额外服务。
+从业务项目的角度接入独立 Java 库或 Starter。[分页与排序](#分页与排序)、[字典解析](#字典批量解析)、[Excel 单表读写](#excel-单表读写)和 [Excel 字典列](#excel-字典列)直接在命令行运行。HTTP 示例默认仅监听 `127.0.0.1`，只有 Redis 示例需要额外服务。
 
 | 示例 | 默认端口 | 观察什么 | HTTP 请求 |
 | --- | --- | --- | --- |
@@ -25,6 +25,21 @@ mvn -f docking-example/pom.xml clean package
 示例目录名和 Maven `artifactId` 保持一致。核心库采用 `<能力名>-core-example`，独立扩展采用 `<能力名>-<扩展名>-example`，Starter 采用 `<能力名>-starter-example`。同一示例涉及多个应用时，按业务角色命名子目录，如 `orders` 和 `inventory`。框架依赖使用完整坐标。示例应用的版本为 `1.4.2`，独立于框架版本。
 
 如需更换端口，在启动命令后添加 `--server.port=新端口`，同时调整请求地址。日志相对于应用的启动目录写入。验证完成后，在启动应用的终端按 Ctrl+C 停止。
+
+## 分页与排序
+
+[示例入口](pagination-core-example/src/main/java/example/pagination/PaginationExample.java) · [内存仓储](pagination-core-example/src/main/java/example/pagination/OrderRepository.java) · [分批导出](pagination-core-example/src/main/java/example/pagination/OrderExport.java) · [分页接入指南](../stronger-microservices-cloud-core/stronger-microservices-cloud-pagination-core/README.md)
+
+先安装框架。从仓库根目录执行以下命令，或在 IDE 中运行 `example.pagination.PaginationExample`。无需数据库、Web 容器或 Redis。
+
+```bash
+mvn -f docking-example/pagination-core-example/pom.xml clean verify dependency:build-classpath -Dmdep.outputFile=target/classpath.txt
+cd docking-example/pagination-core-example
+java -Djava.awt.headless=true -cp "target/classes:$(cat target/classpath.txt)" example.pagination.PaginationExample target/orders.xlsx
+cd ../..
+```
+
+6 笔订单中有 5 笔已支付，创建时间相同。第二页按编号倒序返回 103、102，同时显示原码与字典标签。传入新文件路径时，示例另行导出全部 5 笔匹配订单。列表计数一次，分批导出不再计数。省略文件路径时只查询列表，已有文件不会被覆盖。
 
 ## 字典批量解析
 
