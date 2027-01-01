@@ -45,6 +45,19 @@ Pagination Core 只依赖 JDK 25。用 `PageRequest<Q>` 接收查询条件，调
 
 插件依赖、列映射及一对多查询见 [MyBatis Core 接入指南](stronger-microservices-cloud-starters/stronger-microservices-cloud-starter-mybatis/README.md)。
 
+## MyBatis JSON 列表映射
+
+使用 `StringListJsonTypeHandler` 或 `LongListJsonTypeHandler` 按列读写 VARCHAR 中的 JSON 数组。支持普通 MyBatis XML 和 MyBatis-Plus 字段注解，可独立于分页使用。
+
+```xml
+<dependency>
+    <groupId>io.stronger</groupId>
+    <artifactId>stronger-microservices-cloud-mybatis-json</artifactId>
+</dependency>
+```
+
+字段配置、空值处理及读写示例见 [MyBatis JSON 接入指南](stronger-microservices-cloud-starters/stronger-microservices-cloud-starter-mybatis/README.md#json-列表映射)。
+
 ## 字典批量解析
 
 Dict Core 只依赖 JDK 25。调用 `DictResolver.resolve(keys)` 一次解析整页编码。混合路由在本地查找 `sys.` 系统枚举，仅将去重后的业务键交给业务提供方。

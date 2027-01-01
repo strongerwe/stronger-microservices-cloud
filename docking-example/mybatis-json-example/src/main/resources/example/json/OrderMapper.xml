@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="example.json.OrderMapper">
+    <resultMap id="orderRow" type="example.json.OrderRow">
+        <id column="id" property="id"/>
+        <result column="scope_id" property="scopeId"/>
+        <result column="status" property="status"/>
+        <result column="tags" property="tags" jdbcType="VARCHAR"
+                typeHandler="io.stronger.mybatis.json.StringListJsonTypeHandler"/>
+        <result column="reviewer_ids" property="reviewerIds" jdbcType="VARCHAR"
+                typeHandler="io.stronger.mybatis.json.LongListJsonTypeHandler"/>
+        <result column="note" property="note"/>
+        <result column="host_tags" property="hostTags" typeHandler="example.json.HostTagHandler"/>
+    </resultMap>
+
+    <sql id="visibleOrders">
+        SELECT id, scope_id, status, tags, reviewer_ids, note, host_tags
+        FROM demo_order WHERE scope_id = #{scopeId}
+    </sql>
+
+    <select id="find" resultMap="orderRow">
+        <include refid="visibleOrders"/> AND id = #{id}
+    </select>
+
+    <update id="replaceLists">
+        UPDATE demo_order
+        SET tags = #{tags,jdbcType=VARCHAR,typeHandler=io.stronger.mybatis.json.StringListJsonTypeHandler},
+            reviewer_ids = #{reviewerIds,jdbcType=VARCHAR,typeHandler=io.stronger.mybatis.json.LongListJsonTypeHandler}
+        WHERE id = #{id} AND scope_id = #{scopeId}
+    </update>
+
+    <select id="pageByScope" resultMap="orderRow">
+        <include refid="visibleOrders"/>
+    </select>
+
+    <select id="statuses" resultType="example.json.OrderMapper$Status">
+        SELECT code, title FROM demo_status WHERE scope_id = #{scopeId} AND code IN
+        <foreach collection="codes" item="code" open="(" separator="," close=")">
+            #{code}
+        </foreach>
+    </select>
+</mapper>

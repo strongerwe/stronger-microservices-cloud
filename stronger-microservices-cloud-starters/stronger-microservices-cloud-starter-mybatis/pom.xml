@@ -13,5 +13,6 @@
     <packaging>pom</packaging>
     <modules>
         <module>stronger-microservices-cloud-mybatis-core</module>
+        <module>stronger-microservices-cloud-mybatis-json</module>
     </modules>
 </project>

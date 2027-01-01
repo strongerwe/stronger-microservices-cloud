@@ -13,6 +13,7 @@
         <module>convert-core-example</module>
         <module>pagination-core-example</module>
         <module>mybatis-core-example</module>
+        <module>mybatis-json-example</module>
         <module>dict-core-example</module>
         <module>excel-core-example</module>
         <module>excel-dict-example</module>

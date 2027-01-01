@@ -1,4 +1,6 @@
-# MyBatis Core 分页接入指南
+# MyBatis 接入指南
+
+分页和 [JSON 列表映射](#json-列表映射) 可独立引入。只需把列表读写到 VARCHAR 时，直接使用 `stronger-microservices-cloud-mybatis-json`。
 
 订单列表用 `MybatisPlusPages.selectPage` 返回精确总数，导出用 `selectBatch` 逐批取行。两种入口都接受 [Pagination Core](../../stronger-microservices-cloud-core/stronger-microservices-cloud-pagination-core/README.md) 的 `PageRequest<Q>`，业务条件放在 `params`。Controller 和 Feign 可以继续只引用通用分页库。
 
@@ -112,3 +114,102 @@ List<Order> batch(final PageRequest<OrderQuery> request) {
 | Mapper 抛出异常 | 适配层原样传播，不自动重试。导出时保留异常原因并丢弃未完成文件 |
 
 只需恢复原仓储实现、移除适配调用和不再使用的依赖即可退出。对外分页模型可以保留，已有插件和业务表不用调整。
+
+## JSON 列表映射
+
+订单的 `tags` 和 `reviewer_ids` 都是可空的 VARCHAR。前者保存字符串数组，后者保存 64 位整数数组。按列指定处理器，避免两个 `List` 使用同一套转换规则。
+
+### 添加依赖
+
+使用 JDK 25，继承 [Parent](../../pom.xml) 或导入 [BOM](../../stronger-microservices-cloud-dependencies/pom.xml)。在声明 Mapper 的模块添加以下依赖。
+
+```xml
+<dependency>
+    <groupId>io.stronger</groupId>
+    <artifactId>stronger-microservices-cloud-mybatis-json</artifactId>
+</dependency>
+```
+
+此 JAR 直接依赖 MyBatis 和 Jackson 2 的 `jackson-core`。框架默认管理 MyBatis 3.5.19 和 jackson-core 2.19.4。接入前后用 `mvn help:effective-pom` 与 `mvn dependency:tree -Dscope=runtime` 核对应用的实际版本，特别是此前间接引入 MyBatis 的项目。应用负责数据源、驱动与事务。只做列表映射时，无需额外引入分页适配库、MyBatis-Plus、Spring 或 Jackson Databind。
+
+| 列与 Java 属性 | 处理器 | 读写示例 |
+| --- | --- | --- |
+| `tags` → `List<String> tags` | [StringListJsonTypeHandler](stronger-microservices-cloud-mybatis-json/src/main/java/io/stronger/mybatis/json/StringListJsonTypeHandler.java) | `["01","a,b","01",""]` 仍有 4 项，保留重复值与尾空串 |
+| `reviewer_ids` → `List<Long> reviewerIds` | [LongListJsonTypeHandler](stronger-microservices-cloud-mybatis-json/src/main/java/io/stronger/mybatis/json/LongListJsonTypeHandler.java) | `[7]` 读为 `List.of(7L)`，写回数字不加引号 |
+
+### MyBatis-Plus 字段注解
+
+在已有实体上开启 `autoResultMap`，为两个字段分别指定处理器。下面省略主键和其他属性，完整实体见 [OrderRow](../../docking-example/mybatis-json-example/src/main/java/example/json/OrderRow.java)。
+
+```java
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableName;
+import io.stronger.mybatis.json.LongListJsonTypeHandler;
+import io.stronger.mybatis.json.StringListJsonTypeHandler;
+import java.util.List;
+
+@TableName(value = "demo_order", autoResultMap = true)
+public class OrderRow {
+    @TableField(value = "tags", typeHandler = StringListJsonTypeHandler.class)
+    public List<String> tags;
+
+    @TableField(value = "reviewer_ids", typeHandler = LongListJsonTypeHandler.class)
+    public List<Long> reviewerIds;
+}
+```
+
+BaseMapper 使用实体映射。普通文本列里的 `[7]` 仍是字符串。保留已有业务处理器，避免把 `io.stronger.mybatis.json` 加入全局处理器包扫描。引入 JAR 不会自动注册全局 List 映射。
+
+### 普通 MyBatis 和自定义 XML
+
+自定义查询要引用 `resultMap`，写入时在每个参数占位符声明处理器。以下是 [OrderMapper.xml](../../docking-example/mybatis-json-example/src/main/resources/example/json/OrderMapper.xml) 的两列简化版。普通 MyBatis 可使用无注解的同名 JavaBean，只需保留对应属性、主键和范围字段。
+
+```xml
+<resultMap id="orderRow" type="example.json.OrderRow">
+    <id column="id" property="id"/>
+    <result column="scope_id" property="scopeId"/>
+    <result column="tags" property="tags" jdbcType="VARCHAR"
+            typeHandler="io.stronger.mybatis.json.StringListJsonTypeHandler"/>
+    <result column="reviewer_ids" property="reviewerIds" jdbcType="VARCHAR"
+            typeHandler="io.stronger.mybatis.json.LongListJsonTypeHandler"/>
+</resultMap>
+
+<select id="find" resultMap="orderRow">
+    SELECT id, scope_id, tags, reviewer_ids FROM demo_order
+    WHERE id = #{id} AND scope_id = #{scopeId}
+</select>
+
+<update id="replaceLists">
+    UPDATE demo_order
+    SET tags = #{tags,jdbcType=VARCHAR,typeHandler=io.stronger.mybatis.json.StringListJsonTypeHandler},
+        reviewer_ids = #{reviewerIds,jdbcType=VARCHAR,typeHandler=io.stronger.mybatis.json.LongListJsonTypeHandler}
+    WHERE id = #{id} AND scope_id = #{scopeId}
+</update>
+```
+
+以[示例 Mapper](../../docking-example/mybatis-json-example/src/main/java/example/json/OrderMapper.java) 为例，`find` 的两个参数用 `@Param("id")` 和 `@Param("scopeId")` 命名。使用服务端确定的范围，在已有事务中改写示例订单。
+
+```java
+final var row = mapper.find(100L, 1L);
+row.tags = List.of("01", "a,b", "01", "");
+row.reviewerIds = List.of(7L);
+mapper.replaceLists(row);
+```
+
+### 空值、失败和退出
+
+| 操作 | 结果 |
+| --- | --- |
+| 在上面的更新语句中传入 `null` | 显式绑定 VARCHAR 空值，数据库存储 SQL NULL，读取返回 null |
+| 传入 `List.of()` | 存储非空文本 `[]`，读取返回空列表 |
+| 部分更新时从 SET 中省略该列 | 保留原列值。检查应用的字段更新策略，忽略 null 的策略不会清空列 |
+| 读取空白文本、文本 `null`、嵌套或混合数组、额外根值 | 映射失败，无部分结果或自动重试 |
+| 向长整数列传入 `["7"]`、`[7.0]`、`[1e3]`、越界整数或含非 Long 的 Java 列表 | 转换失败。两种列表都拒绝空元素，绑定失败的语句不会执行 |
+
+错误标明读写方向、目标类型和列名或 JDBC 序号。JDBC 序号从 1 开始，数组下标从 0 开始。例如 `[7,"8"]` 的第二项出错会指向下标 1。检查 MyBatis 包装异常中的受控消息。组件不输出原始列值，应用应另外检查 JDBC 参数跟踪和 SQL 日志。事务回滚由调用方负责。
+
+接入前抽查列宽和既有内容。处理器只接受单个 JSON 数组，不猜测分隔符格式。退出时先保留原始列文本，用业务实现验证每一列能读出原值并写回等价数组。依次替换字段注解、XML 读写引用，再移除依赖并干净构建。合法数据无需迁移。
+
+### 验证读写
+
+按[独立示例](../../docking-example/README.md#mybatis-json-列表映射)运行 H2 内存库。示例先写回订单 100 的审核人编号，再用两条路径分别查 100 行。在[分页测试](../../docking-example/mybatis-json-example/src/test/java/example/json/OrderPageTest.java)中，每条路径各执行计数、取行和批量加载 5 个状态码一次。响应转换和重复序列化不增加查询。列宽、原生 JSON 类型和驱动行为需在业务数据库单独确认。

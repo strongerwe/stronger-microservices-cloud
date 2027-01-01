@@ -1,6 +1,6 @@
 # 组件对接示例
 
-从业务项目的角度接入独立 Java 库或 Starter。[实体与响应转换](#实体与响应转换)、[分页与排序](#分页与排序)、[MyBatis-Plus 分页](#mybatis-plus-分页)、[字典解析](#字典批量解析)、[Excel 单表读写](#excel-单表读写)和 [Excel 字典列](#excel-字典列)直接在命令行运行。HTTP 示例默认仅监听 `127.0.0.1`，只有 Redis 示例需要额外服务。
+从业务项目的角度接入独立 Java 库或 Starter。[实体与响应转换](#实体与响应转换)、[分页与排序](#分页与排序)、[MyBatis-Plus 分页](#mybatis-plus-分页)、[MyBatis JSON 列表映射](#mybatis-json-列表映射)、[字典解析](#字典批量解析)、[Excel 单表读写](#excel-单表读写)和 [Excel 字典列](#excel-字典列)直接在命令行运行。HTTP 示例默认仅监听 `127.0.0.1`，只有 Redis 示例需要额外服务。
 
 | 示例 | 默认端口 | 观察什么 | HTTP 请求 |
 | --- | --- | --- | --- |
@@ -68,6 +68,21 @@ cd ../..
 ```
 
 BaseMapper 和 XML 均应输出第 2 页、总数 5、订单编号 103 和 102。103 的两条明细只占一个订单位置。传入新文件路径时还会导出编号 104 至 101 的 4 笔订单。省略路径只查询，已有文件不会被覆盖。
+
+## MyBatis JSON 列表映射
+
+[运行入口](mybatis-json-example/src/main/java/example/json/MybatisJsonExample.java) · [字段注解](mybatis-json-example/src/main/java/example/json/OrderRow.java) · [读写 XML](mybatis-json-example/src/main/resources/example/json/OrderMapper.xml) · [接入指南](../stronger-microservices-cloud-starters/stronger-microservices-cloud-starter-mybatis/README.md#json-列表映射)
+
+先在仓库根目录安装框架，再运行以下命令。示例使用独立 H2 内存库，关闭连接后数据释放，无需外部服务。
+
+```bash
+mvn -f docking-example/mybatis-json-example/pom.xml clean verify dependency:build-classpath -DincludeScope=runtime -Dmdep.outputFile=target/classpath.txt
+cd docking-example/mybatis-json-example
+java -cp "target/classes:$(cat target/classpath.txt)" example.json.MybatisJsonExample
+cd ../..
+```
+
+示例用 XML 将订单 100 的审核人更新为 `[7]`。BaseMapper 与 XML 各打印一行，均应包含 `total=100`、`orderId=100`、`status=05`、`statusLabel=已取消` 和 `reviewerIds=[7]`。标签 `["01","a,b","01",""]` 保持 4 项。测试还覆盖显式清空、部分更新时保留原值、错误类型、事务回滚以及每页 3 次 SQL。
 
 ## 字典批量解析
 
