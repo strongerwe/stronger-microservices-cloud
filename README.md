@@ -1,10 +1,23 @@
 # stronger-microservices-cloud
 
-Stronger 是基于 JDK 25 和 Spring Boot 3.5.11 的 Java 微服务基础框架。核心模块提供统一响应、业务异常、基础实体、分页与排序、字典批量解析和 Excel 单表读写。应用可按需引入 Starter，为响应补充字典标签、关联跨服务请求、处理 Feign 调用失败、记录方法日志、读写 Redis 缓存或使用分布式锁。
+Stronger 是基于 JDK 25 和 Spring Boot 3.5.11 的 Java 微服务基础框架。核心模块提供统一响应、业务异常、基础实体、实体与响应转换、分页与排序、字典批量解析和 Excel 单表读写。应用可按需引入 Starter，为响应补充字典标签、关联跨服务请求、处理 Feign 调用失败、记录方法日志、读写 Redis 缓存或使用分布式锁。
 
 从源码接入时，在仓库根目录执行 `mvn clean install`。业务项目继承 [Stronger Parent](pom.xml) 或导入[框架 BOM](stronger-microservices-cloud-dependencies/pom.xml) 后，在 `dependencies` 中添加所需的组件。
 
 可运行的[对接示例](docking-example/README.md)包含命令行示例和 Starter 的 HTTP 请求。
+
+## 实体与响应转换
+
+Convert Core 通过 MapStruct 在编译时生成转换实现。应用单独定义 API 响应，详情、列表和分页复用同一套字段映射。
+
+```xml
+<dependency>
+    <groupId>io.stronger</groupId>
+    <artifactId>stronger-microservices-cloud-convert-core</artifactId>
+</dependency>
+```
+
+在声明转换接口的模块启用 `mapstruct-processor`。配置和写入字段限制见 [Convert Core 接入指南](stronger-microservices-cloud-core/stronger-microservices-cloud-convert-core/README.md)。
 
 ## 分页与排序
 

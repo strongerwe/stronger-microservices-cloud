@@ -10,6 +10,7 @@
     <packaging>pom</packaging>
 
     <modules>
+        <module>convert-core-example</module>
         <module>pagination-core-example</module>
         <module>mybatis-core-example</module>
         <module>dict-core-example</module>

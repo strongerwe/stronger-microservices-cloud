@@ -14,6 +14,7 @@
     <modules>
         <module>stronger-microservices-cloud-common</module>
         <module>stronger-microservices-cloud-domain</module>
+        <module>stronger-microservices-cloud-convert-core</module>
         <module>stronger-microservices-cloud-pagination-core</module>
         <module>stronger-microservices-cloud-dict-core</module>
         <module>stronger-microservices-cloud-excel-core</module>

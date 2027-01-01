@@ -1,6 +1,6 @@
 # 组件对接示例
 
-从业务项目的角度接入独立 Java 库或 Starter。[分页与排序](#分页与排序)、[MyBatis-Plus 分页](#mybatis-plus-分页)、[字典解析](#字典批量解析)、[Excel 单表读写](#excel-单表读写)和 [Excel 字典列](#excel-字典列)直接在命令行运行。HTTP 示例默认仅监听 `127.0.0.1`，只有 Redis 示例需要额外服务。
+从业务项目的角度接入独立 Java 库或 Starter。[实体与响应转换](#实体与响应转换)、[分页与排序](#分页与排序)、[MyBatis-Plus 分页](#mybatis-plus-分页)、[字典解析](#字典批量解析)、[Excel 单表读写](#excel-单表读写)和 [Excel 字典列](#excel-字典列)直接在命令行运行。HTTP 示例默认仅监听 `127.0.0.1`，只有 Redis 示例需要额外服务。
 
 | 示例 | 默认端口 | 观察什么 | HTTP 请求 |
 | --- | --- | --- | --- |
@@ -25,6 +25,19 @@ mvn -f docking-example/pom.xml clean package
 示例目录名和 Maven `artifactId` 保持一致。核心库采用 `<能力名>-core-example`，独立扩展采用 `<能力名>-<扩展名>-example`，Starter 采用 `<能力名>-starter-example`。同一示例涉及多个应用时，按业务角色命名子目录，如 `orders` 和 `inventory`。框架依赖使用完整坐标。示例应用的版本为 `1.4.2`，独立于框架版本。
 
 如需更换端口，在启动命令后添加 `--server.port=新端口`，同时调整请求地址。日志相对于应用的启动目录写入。验证完成后，在启动应用的终端按 Ctrl+C 停止。
+
+## 实体与响应转换
+
+[示例入口](convert-core-example/src/main/java/example/order/ConvertExample.java) · [读取映射](convert-core-example/src/main/java/example/order/convert/OrderConvert.java) · [写入映射](convert-core-example/src/main/java/example/order/convert/OrderWriteConvert.java) · [接入指南](../stronger-microservices-cloud-core/stronger-microservices-cloud-convert-core/README.md)
+
+先安装框架，再从仓库根目录执行。示例使用内存中的订单，无需启动外部服务。
+
+```bash
+mvn -f docking-example/convert-core-example/pom.xml clean verify dependency:build-classpath -DincludeScope=runtime -Dmdep.outputFile=target/classpath.txt
+(cd docking-example/convert-core-example && java -cp "target/classes:$(cat target/classpath.txt)" example.order.ConvertExample)
+```
+
+详情只显示 `orderId`、`status`、`amount`。订单总数为 5，第 2 页按 103、102 的顺序返回两笔。带标签的结果中，状态 `01` 显示「已支付」，`02` 保留原码且标签为 `null`。新增和局部更新的字段限制见[写入测试](convert-core-example/src/test/java/example/order/OrderWriteConvertTest.java)。
 
 ## 分页与排序
 
