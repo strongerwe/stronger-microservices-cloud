@@ -14,6 +14,7 @@
         <module>pagination-core-example</module>
         <module>mybatis-core-example</module>
         <module>mybatis-json-example</module>
+        <module>mybatis-starter-example</module>
         <module>dict-core-example</module>
         <module>excel-core-example</module>
         <module>excel-dict-example</module>

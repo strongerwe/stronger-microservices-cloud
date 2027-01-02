@@ -6,7 +6,75 @@
 
 [运行 H2 订单示例](../../docking-example/README.md#mybatis-plus-分页) · [适配器源码](stronger-microservices-cloud-mybatis-core/src/main/java/io/stronger/mybatis/pagination/MybatisPlusPages.java) · [订单仓储](../../docking-example/mybatis-core-example/src/main/java/example/mybatis/OrderRepository.java)
 
-## 1. 为已有应用添加依赖
+## MyBatis Starter
+
+适用于 JDK 25、Spring Boot 3.5 和单数据源应用。继承 [Stronger Parent](../../pom.xml) 或导入[框架 BOM](../../stronger-microservices-cloud-dependencies/pom.xml) 后，在数据访问模块添加以下依赖。保留应用的数据库驱动、数据源、事务和 Mapper 扫描配置。
+
+```xml
+<dependency>
+    <groupId>io.stronger</groupId>
+    <artifactId>stronger-microservices-cloud-mybatis-spring-boot-starter</artifactId>
+</dependency>
+```
+
+Starter 包含 MyBatis Core、自动配置、官方 `mybatis-plus-spring-boot3-starter` 与 `mybatis-plus-jsqlparser`。框架管理 MyBatis-Plus 3.5.17 和 MyBatis 3.5.19。接入后沿用 `mybatis-plus.*`，由官方创建 `SqlSessionFactory`。应用无需手工创建默认分页插件。需要按列映射列表时，另加 [MyBatis JSON](#json-列表映射)。
+
+### 第一次查询
+
+在已有仓储中使用示例的 [OrderMapper](../../docking-example/mybatis-starter-example/src/main/java/example/starter/OrderMapper.java) 与 [Order](../../docking-example/mybatis-starter-example/src/main/java/example/starter/Order.java)。`scopeId` 取自服务端授权结果，`01` 是业务状态原码。按订单号降序查询第二页。
+
+```java
+final var request = new PageRequest<>(2L, 2, null, null, "01");
+final PageResult<Order> page = MybatisPlusPages.selectPage(
+        request, PagePolicy.byUniqueKey("id"), Map.of("id", "id"),
+        (p, status) -> mapper.selectPage(p, new QueryWrapper<Order>()
+                .eq("scope_id", scopeId).eq("status", status)));
+```
+
+改用[自定义 XML](../../docking-example/mybatis-starter-example/src/main/resources/example/starter/OrderMapper.xml) 时，将最后一个参数换为 `(p, status) -> mapper.pageByScope(p, scopeId, status)`。保留范围和状态条件，分页插件负责排序和限行。完整调用见[启动类](../../docking-example/mybatis-starter-example/src/main/java/example/starter/MybatisStarterExample.java)。
+
+从仓库根目录验证。示例自带 H2 驱动，在内存中写入七笔模拟订单，关闭上下文后释放数据。构建使用 `-am` 以便联合测试复用原 JSON 示例。
+
+```bash
+mvn clean install
+mvn -f docking-example/pom.xml -pl mybatis-starter-example -am clean verify
+java -jar docking-example/mybatis-starter-example/target/mybatis-starter-example-1.4.2.jar
+```
+
+范围 1 内有五笔匹配订单。BaseMapper 和 XML 各打印一次 `total=5, items=[103, 102]`。每条路径一次计数、一次取行。实际数据库使用的方言和查询性能需在目标环境复核。
+
+### 方言与关闭方式
+
+默认开启，省略方言时由 MyBatis-Plus 在执行分页时识别。使用单一 MySQL 数据源时可显式指定。
+
+```yaml
+stronger:
+  mybatis:
+    enabled: true
+    pagination:
+      db-type: mysql
+```
+
+- `stronger.mybatis.pagination.db-type` 只影响 Starter 创建的分页实例。使用合法的 `DbType` 枚举值，如 `mysql`、`h2`。宿主分页保留自身方言。
+- `stronger.mybatis.enabled=false` 关闭 Stronger 的默认分页、方言绑定和启动校验，保留官方自动配置及宿主插件。仍要分页时，请先备好宿主链。没有分页插件时，数据库可能取回全部匹配行，适配器只能在取行后发现部分异常。
+
+### 插件接管与冲突处理
+
+| 应用配置 | 处理方式 |
+| --- | --- |
+| 没有分页或完整链 | 提供一个 `PaginationInnerInterceptor`，交给官方收集。租户、权限等范围插件请显式声明较早的顺序，例如在其 Bean 方法添加 `@Order(10)` |
+| 已声明分页 Bean | 使用具体返回类型 `PaginationInnerInterceptor`。沿用原实例，确保 `maxLimit=100L`、`overflow=false` |
+| 已声明 `MybatisPlusInterceptor` | 保留完整链。宿主负责将所有独立内插件装入链，唯一的分页插件必须在末尾 |
+| 多个数据源、手工工厂或需要其他页长策略 | 设置 `stronger.mybatis.enabled=false` 并自行管理。多个数据源中设置 `@Primary` 仍会触发单源限制 |
+| 没有数据源 | Stronger 不创建数据源或分页插件。官方 JDBC 自动配置仍可能要求提供驱动或连接信息 |
+
+启动时检查会话工厂实际安装的链。遇到缺链、重复、遗漏、错序或分页参数冲突，按错误提示修正宿主声明。若缺少解析器，检查 `mvn dependency:tree -Dscope=runtime` 并恢复 `mybatis-plus-jsqlparser`、`mybatis-plus-jsqlparser-common` 和 `jsqlparser`。Starter 不改变宿主主键、时间填充或逻辑删除规则。
+
+仅引用 `stronger-microservices-cloud-domain` 可读取基础实体映射注解，无需数据源。需要访问数据库的模块须显式添加数据访问依赖与驱动。Starter 和 domain 可分别引入。
+
+移除 Starter 前，先显式声明仍需的官方集成、解析器、独立 Core 和字段映射库，恢复宿主插件链。复查计数与取行的权限条件和分页结果，再移除 Starter 并干净构建。
+
+## 1. 单独接入 MyBatis Core
 
 使用 JDK 25，继承 [Stronger Parent](../../pom.xml) 或导入 [BOM](../../stronger-microservices-cloud-dependencies/pom.xml)。已有 MyBatis-Plus 应用保留自己的数据源、事务、Mapper 扫描和日志实现。下面第二项仅在应用尚未引入分页插件时添加。
 
@@ -23,7 +91,7 @@
 
 BOM 将 `mybatis-plus-extension`、`mybatis-plus-jsqlparser` 和 `mybatis-plus-spring-boot3-starter` 对齐至 3.5.17。适配 JAR 只直接引入分页库及 extension。Spring Boot 3 应用可沿用已有的 MyBatis-Plus Boot 3 Starter。独立 Java 程序还要提供 JDBC 驱动和 SLF4J 日志实现，可参考[示例 POM](../../docking-example/mybatis-core-example/pom.xml)。
 
-## 2. 在宿主配置一次分页插件
+## 2. 为独立 Core 配置分页插件
 
 先检查现有 `MybatisPlusInterceptor`。已注册分页插件时核对配置和顺序即可。下例适用于单一 MySQL 数据源，将其放在已有租户、权限等 SQL 改写插件之后。示例中 `chain` 为应用现有的拦截器。
 
@@ -113,7 +181,7 @@ List<Order> batch(final PageRequest<OrderQuery> request) {
 | 结果行数与总数不符、批次超量 | 检查分页插件、联接、权限、并发写入和计数条件。结果校验无法识别所有漏配，例如总行数恰好不足一批时 |
 | Mapper 抛出异常 | 适配层原样传播，不自动重试。导出时保留异常原因并丢弃未完成文件 |
 
-只需恢复原仓储实现、移除适配调用和不再使用的依赖即可退出。对外分页模型可以保留，已有插件和业务表不用调整。
+单独使用 Core 时，恢复原仓储实现并移除适配调用与不再使用的依赖即可退出。对外分页模型可以保留，已有插件和业务表不用调整。
 
 ## JSON 列表映射
 

@@ -1,6 +1,6 @@
 # 组件对接示例
 
-从业务项目的角度接入独立 Java 库或 Starter。[实体与响应转换](#实体与响应转换)、[分页与排序](#分页与排序)、[MyBatis-Plus 分页](#mybatis-plus-分页)、[MyBatis JSON 列表映射](#mybatis-json-列表映射)、[字典解析](#字典批量解析)、[Excel 单表读写](#excel-单表读写)和 [Excel 字典列](#excel-字典列)直接在命令行运行。HTTP 示例默认仅监听 `127.0.0.1`，只有 Redis 示例需要额外服务。
+从业务项目的角度接入独立 Java 库或 Starter。[实体与响应转换](#实体与响应转换)、[分页与排序](#分页与排序)、[MyBatis Starter](#mybatis-starter)、[MyBatis-Plus 分页](#mybatis-plus-分页)、[MyBatis JSON 列表映射](#mybatis-json-列表映射)、[字典解析](#字典批量解析)、[Excel 单表读写](#excel-单表读写)和 [Excel 字典列](#excel-字典列)直接在命令行运行。HTTP 示例默认仅监听 `127.0.0.1`，只有 Redis 示例需要额外服务。
 
 | 示例 | 默认端口 | 观察什么 | HTTP 请求 |
 | --- | --- | --- | --- |
@@ -53,6 +53,26 @@ cd ../..
 ```
 
 6 笔订单中有 5 笔已支付，创建时间相同。第二页按编号倒序返回 103、102，同时显示原码与字典标签。传入新文件路径时，示例另行导出全部 5 笔匹配订单。列表计数一次，分批导出不再计数。省略文件路径时只查询列表，已有文件不会被覆盖。
+
+## MyBatis Starter
+
+[启动入口](mybatis-starter-example/src/main/java/example/starter/MybatisStarterExample.java) · [订单 Mapper](mybatis-starter-example/src/main/java/example/starter/OrderMapper.java) · [查询 XML](mybatis-starter-example/src/main/resources/example/starter/OrderMapper.xml) · [接入指南](../stronger-microservices-cloud-starters/stronger-microservices-cloud-starter-mybatis/README.md#mybatis-starter)
+
+先在框架根目录执行 `mvn clean install`，再从根目录运行以下命令。示例以非 Web 方式启动 Boot 和 H2，在独立内存库创建七笔模拟订单。测试通过 `-am` 同时构建 JSON 示例，复用其 Mapper 与转换逻辑。可执行 JAR 只演示分页。
+
+```bash
+mvn -f docking-example/pom.xml -pl mybatis-starter-example -am clean verify
+java -jar docking-example/mybatis-starter-example/target/mybatis-starter-example-1.4.2.jar
+```
+
+应用没有手工声明分页插件。范围 1 内有五笔状态为 `01` 的订单，按编号降序，每页两条。以下两行输出后，应用关闭连接池并退出。
+
+```text
+BaseMapper PageResult[pageNo=2, pageSize=2, total=5, items=[103, 102]]
+XML PageResult[pageNo=2, pageSize=2, total=5, items=[103, 102]]
+```
+
+[分页测试](mybatis-starter-example/src/test/java/example/starter/OrderPageTest.java)对照默认分页、宿主接管与关闭后缺插件的结果。[联合测试](mybatis-starter-example/src/test/java/example/json/StarterJsonTest.java)验证按列 JSON 映射、百行订单转换和批量字典读取。
 
 ## MyBatis-Plus 分页
 

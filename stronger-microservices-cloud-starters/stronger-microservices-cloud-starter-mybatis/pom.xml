@@ -14,5 +14,7 @@
     <modules>
         <module>stronger-microservices-cloud-mybatis-core</module>
         <module>stronger-microservices-cloud-mybatis-json</module>
+        <module>stronger-microservices-cloud-mybatis-autoconfigure</module>
+        <module>stronger-microservices-cloud-mybatis-spring-boot-starter</module>
     </modules>
 </project>

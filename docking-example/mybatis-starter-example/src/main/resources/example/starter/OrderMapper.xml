@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="example.starter.OrderMapper">
+    <select id="pageByScope" resultType="example.starter.Order">
+        SELECT id, scope_id, status
+        FROM demo_order
+        WHERE scope_id = #{scopeId} AND status = #{status}
+    </select>
+</mapper>

@@ -32,9 +32,24 @@ Pagination Core 只依赖 JDK 25。用 `PageRequest<Q>` 接收查询条件，调
 
 排序规则、精确计数和无总数导出见[分页接入指南](stronger-microservices-cloud-core/stronger-microservices-cloud-pagination-core/README.md)。
 
+## MyBatis Starter 接入指南
+
+已有单数据源和 Mapper 的 Spring Boot 应用可直接接入 MyBatis-Plus 分页。Starter 复用官方会话工厂，自动提供缺少的分页插件，并在启动时检查实际插件链。
+
+```xml
+<dependency>
+    <groupId>io.stronger</groupId>
+    <artifactId>stronger-microservices-cloud-mybatis-spring-boot-starter</artifactId>
+</dependency>
+```
+
+通过 `MybatisPlusPages.selectPage` 调用 BaseMapper 或 XML。运行[订单示例](docking-example/README.md#mybatis-starter)，两种查询的第二页都应返回 103、102，总数为 5。
+
+方言、宿主插件与关闭方式见 [MyBatis Starter 接入指南](stronger-microservices-cloud-starters/stronger-microservices-cloud-starter-mybatis/README.md#mybatis-starter)。
+
 ## MyBatis-Plus 分页
 
-已有 MyBatis-Plus 的应用可通过 `MybatisPlusPages.selectPage` 对接 BaseMapper 或自定义 XML，导出时通过 `selectBatch` 免计数取行。应用负责配置分页插件。
+自行管理分页插件的应用可以单独引入 MyBatis Core，通过 `MybatisPlusPages.selectPage` 查询列表，通过 `selectBatch` 免计数取行。MyBatis Starter 已包含此构件。
 
 ```xml
 <dependency>
